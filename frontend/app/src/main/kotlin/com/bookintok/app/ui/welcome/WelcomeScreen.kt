@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
 
 /**
  * First screen: the brand and a vertical slider. Sliding the thumb all the way up enters the app,
@@ -79,7 +81,7 @@ fun WelcomeScreen(onEnter: () -> Unit) {
         Text("Bookintok", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Intercambia libros,\nconecta historias",
+            stringResource(R.string.welcome_tagline),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -87,7 +89,7 @@ fun WelcomeScreen(onEnter: () -> Unit) {
         Spacer(Modifier.weight(1f))
         SlideUpToEnter(onEnter)
         Spacer(Modifier.height(16.dp))
-        Text("Desliza hacia arriba para empezar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.welcome_swipe_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -105,6 +107,7 @@ private fun SlideUpToEnter(onEnter: () -> Unit) {
     val trackHeight = 240.dp
     val thumb = 72.dp
     val padding = 8.dp
+    val enterLabel = stringResource(R.string.welcome_enter)
     val travel = with(density) { (trackHeight - thumb - padding * 2).toPx() }
 
     BoxWithConstraints(
@@ -115,7 +118,7 @@ private fun SlideUpToEnter(onEnter: () -> Unit) {
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .semantics {
                 role = Role.Button
-                contentDescription = "Entrar en Bookintok"
+                contentDescription = enterLabel
                 onClick { onEnter(); true }
             }
             .pointerInput(Unit) {

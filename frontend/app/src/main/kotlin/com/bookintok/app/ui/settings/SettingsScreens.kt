@@ -1,6 +1,8 @@
 package com.bookintok.app.ui.settings
 
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,8 +82,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.ui.platform.LocalConfiguration
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.asString
 
-data class SettingsUiState(val deleting: Boolean = false, val error: String? = null)
+data class SettingsUiState(val deleting: Boolean = false, val error: UiText? = null)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -118,7 +127,7 @@ private fun SettingsScaffold(title: String, onBack: () -> Unit, content: @Compos
         topBar = {
             TopAppBar(
                 title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -134,20 +143,27 @@ fun SettingsScreen(nav: AppNavigator, viewModel: SettingsViewModel = hiltViewMod
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
 
-    SettingsScaffold("Ajustes", nav.back) { padding ->
+    SettingsScaffold(stringResource(R.string.settings_title), nav.back) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Section("Cuenta")
-            Row(Icons.Default.EditLocationAlt, "Cambiar ubicación", "GPS, provincia o un punto en el mapa", onClick = nav.changeLocation)
-            Row(Icons.Default.Block, "Usuarios bloqueados", "No ves sus libros ni pueden escribirte", onClick = nav.openBlocked)
-            Row(Icons.AutoMirrored.Filled.Logout, "Cerrar sesión", onClick = viewModel::signOut)
+            Section(stringResource(R.string.settings_account))
+            Row(Icons.Default.EditLocationAlt, stringResource(R.string.settings_location), stringResource(R.string.settings_location_body), onClick = nav.changeLocation)
+            Row(Icons.Default.Block, stringResource(R.string.settings_blocked), stringResource(R.string.settings_blocked_body), onClick = nav.openBlocked)
+            Row(
+                Icons.Default.Language,
+                stringResource(R.string.settings_language),
+                LocalConfiguration.current.locales[0].let { locale -> locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) } },
+                trailing = Icons.AutoMirrored.Filled.OpenInNew,
+                onClick = { openLanguageSettings(context) },
+            )
+            Row(Icons.AutoMirrored.Filled.Logout, stringResource(R.string.settings_sign_out), onClick = viewModel::signOut)
 
-            Section("Notificaciones")
-            SwitchRow(Icons.AutoMirrored.Filled.Chat, "Mensajes nuevos", messages, viewModel.notifications::setMessages)
-            SwitchRow(Icons.Default.SwapHoriz, "Novedades de tus intercambios", exchanges, viewModel.notifications::setExchanges)
+            Section(stringResource(R.string.settings_notifications))
+            SwitchRow(Icons.AutoMirrored.Filled.Chat, stringResource(R.string.settings_notify_messages), messages, viewModel.notifications::setMessages)
+            SwitchRow(Icons.Default.SwapHoriz, stringResource(R.string.settings_notify_exchanges), exchanges, viewModel.notifications::setExchanges)
             Row(
                 Icons.Default.NotificationsActive,
-                "Ajustes del sistema",
-                "Sonido, vibración y permiso de notificaciones",
+                stringResource(R.string.settings_system),
+                stringResource(R.string.settings_system_body),
                 trailing = Icons.AutoMirrored.Filled.OpenInNew,
                 onClick = {
                     context.startActivity(
@@ -156,16 +172,16 @@ fun SettingsScreen(nav: AppNavigator, viewModel: SettingsViewModel = hiltViewMod
                 },
             )
 
-            Section("Legal")
-            Row(Icons.Default.Policy, "Política de privacidad", onClick = { nav.openLegal(LegalTexts.PRIVACY) })
-            Row(Icons.Default.Description, "Términos de uso", onClick = { nav.openLegal(LegalTexts.TERMS) })
-            Row(Icons.Default.Code, "Licencias de código abierto", onClick = nav.openLicenses)
+            Section(stringResource(R.string.settings_legal))
+            Row(Icons.Default.Policy, stringResource(R.string.legal_privacy_link), onClick = { nav.openLegal(LegalTexts.PRIVACY) })
+            Row(Icons.Default.Description, stringResource(R.string.legal_terms_link), onClick = { nav.openLegal(LegalTexts.TERMS) })
+            Row(Icons.Default.Code, stringResource(R.string.settings_licenses), onClick = nav.openLicenses)
 
-            Section("Acerca de")
-            Row(Icons.Default.Info, "Versión", BuildConfig.VERSION_NAME)
+            Section(stringResource(R.string.settings_about))
+            Row(Icons.Default.Info, stringResource(R.string.settings_version), BuildConfig.VERSION_NAME)
             Row(
                 Icons.Default.Mail,
-                "Contacto",
+                stringResource(R.string.settings_contact),
                 LegalTexts.email,
                 onClick = {
                     val mail = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:${LegalTexts.email}"))
@@ -174,16 +190,16 @@ fun SettingsScreen(nav: AppNavigator, viewModel: SettingsViewModel = hiltViewMod
                 },
             )
 
-            Section("Zona peligrosa")
+            Section(stringResource(R.string.settings_danger_zone))
             Row(
                 Icons.Default.DeleteForever,
-                "Eliminar cuenta",
-                "Borra tu perfil, libros, fotos y chats",
+                stringResource(R.string.settings_delete_account),
+                stringResource(R.string.settings_delete_account_body),
                 danger = true,
                 onClick = { confirmDelete = true },
             )
             state.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp))
+                Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp))
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -193,21 +209,18 @@ fun SettingsScreen(nav: AppNavigator, viewModel: SettingsViewModel = hiltViewMod
         AlertDialog(
             onDismissRequest = { if (!state.deleting) confirmDelete = false },
             icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("¿Eliminar tu cuenta?") },
+            title = { Text(stringResource(R.string.settings_delete_title)) },
             text = {
-                Text(
-                    "Se borrarán para siempre tu perfil, tus libros y fotos, tus intercambios con sus chats " +
-                        "(también para la otra persona) y tus valoraciones. No se puede deshacer.",
-                )
+                Text(stringResource(R.string.settings_delete_body))
             },
             confirmButton = {
                 TextButton(onClick = viewModel::deleteAccount, enabled = !state.deleting) {
-                    Text(if (state.deleting) "Eliminando…" else "Eliminar cuenta", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(if (state.deleting) R.string.settings_deleting else R.string.settings_delete_account), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }, enabled = !state.deleting) {
-                    Text("Cancelar", color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurface)
                 }
             },
         )
@@ -263,7 +276,7 @@ private fun SwitchRow(icon: ImageVector, title: String, checked: Boolean, onChan
 
 // Blocked users
 
-data class BlockedUiState(val users: List<BlockedUserDto> = emptyList(), val loading: Boolean = true, val error: String? = null)
+data class BlockedUiState(val users: List<BlockedUserDto> = emptyList(), val loading: Boolean = true, val error: UiText? = null)
 
 @HiltViewModel
 class BlockedUsersViewModel @Inject constructor(private val safety: SafetyRepository) : ViewModel() {
@@ -304,20 +317,20 @@ class BlockedUsersViewModel @Inject constructor(private val safety: SafetyReposi
 @Composable
 fun BlockedUsersScreen(nav: AppNavigator, viewModel: BlockedUsersViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsScaffold("Usuarios bloqueados", nav.back) { padding ->
+    SettingsScaffold(stringResource(R.string.settings_blocked), nav.back) { padding ->
         when {
             state.loading -> LoadingBox()
             state.users.isEmpty() -> EmptyState(
                 Icons.Default.Block,
-                "No has bloqueado a nadie",
-                state.error ?: "Puedes bloquear a alguien desde su perfil o desde el chat.",
+                stringResource(R.string.blocked_empty),
+                state.error?.asString() ?: stringResource(R.string.blocked_empty_body),
                 modifier = Modifier.padding(padding),
             )
             else -> LazyColumn(contentPadding = padding) {
                 items(state.users, key = { it.uid }) { user ->
                     ListItem(
                         headlineContent = { Text("@${user.nickname}") },
-                        trailingContent = { GhostButton("Desbloquear", { viewModel.unblock(user.uid) }) },
+                        trailingContent = { GhostButton(stringResource(R.string.blocked_unblock), { viewModel.unblock(user.uid) }) },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                         modifier = Modifier.animateItem(),
                     )
@@ -344,7 +357,7 @@ fun LegalDocumentContent(document: LegalDocument, modifier: Modifier = Modifier)
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Última actualización: ${document.updated}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.legal_updated, document.updated), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(document.intro, style = MaterialTheme.typography.bodyLarge)
         document.sections.forEach { section ->
             Text(section.heading, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
@@ -356,34 +369,35 @@ fun LegalDocumentContent(document: LegalDocument, modifier: Modifier = Modifier)
 
 // Open source licences
 
-private data class Library(val name: String, val license: String)
+/** [fontFile] is the licence text in assets/licenses, shown in the app as the font licence asks. */
+private data class Library(@StringRes val name: Int, @StringRes val license: Int, val fontFile: String? = null)
 
 private val libraries = listOf(
-    Library("Kotlin, Kotlin Coroutines y Serialization", "Apache License 2.0"),
-    Library("Jetpack Compose, Material 3, Navigation, Room y Lifecycle (AndroidX)", "Apache License 2.0"),
-    Library("Hilt / Dagger", "Apache License 2.0"),
-    Library("Ktor", "Apache License 2.0"),
-    Library("OkHttp", "Apache License 2.0"),
-    Library("Coil", "Apache License 2.0"),
-    Library("Firebase (Auth y Cloud Messaging)", "Apache License 2.0"),
-    Library("Google Play services", "Términos de Google APIs"),
-    Library("osmdroid", "Apache License 2.0"),
-    Library("Datos del mapa © colaboradores de OpenStreetMap", "Open Database License (ODbL)"),
-    Library("Space Grotesk (tipografía)", "SIL Open Font License 1.1"),
-    Library("Inter (tipografía)", "SIL Open Font License 1.1"),
+    Library(R.string.library_kotlin, R.string.license_apache),
+    Library(R.string.library_androidx, R.string.license_apache),
+    Library(R.string.library_hilt, R.string.license_apache),
+    Library(R.string.library_ktor, R.string.license_apache),
+    Library(R.string.library_okhttp, R.string.license_apache),
+    Library(R.string.library_coil, R.string.license_apache),
+    Library(R.string.library_firebase, R.string.license_apache),
+    Library(R.string.library_play_services, R.string.license_google),
+    Library(R.string.library_osmdroid, R.string.license_apache),
+    Library(R.string.library_osm_data, R.string.license_odbl),
+    Library(R.string.library_space_grotesk, R.string.license_ofl, "OFL-SpaceGrotesk.txt"),
+    Library(R.string.library_inter, R.string.license_ofl, "OFL-Inter.txt"),
 )
 
 @Composable
 fun LicensesScreen(nav: AppNavigator) {
     val context = LocalContext.current
     var shownFont by remember { mutableStateOf<String?>(null) }
-    SettingsScaffold("Licencias", nav.back) { padding ->
+    SettingsScaffold(stringResource(R.string.licenses_title), nav.back) { padding ->
         LazyColumn(contentPadding = padding) {
             item {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Wordmark()
                     Text(
-                        "Bookintok se construye con estos proyectos de código abierto. Gracias a sus autores.",
+                        stringResource(R.string.licenses_intro),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 12.dp),
@@ -391,15 +405,11 @@ fun LicensesScreen(nav: AppNavigator) {
                 }
             }
             items(libraries) { library ->
-                val fontFile = when {
-                    library.name.startsWith("Space Grotesk") -> "OFL-SpaceGrotesk.txt"
-                    library.name.startsWith("Inter") -> "OFL-Inter.txt"
-                    else -> null
-                }
+                val fontFile = library.fontFile
                 ListItem(
-                    headlineContent = { Text(library.name) },
-                    supportingContent = { Text(library.license) },
-                    trailingContent = fontFile?.let { { Text("Ver", color = BookintokColors.Accent) } },
+                    headlineContent = { Text(stringResource(library.name)) },
+                    supportingContent = { Text(stringResource(library.license)) },
+                    trailingContent = fontFile?.let { { Text(stringResource(R.string.licenses_view), color = BookintokColors.Accent) } },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                     modifier = if (fontFile != null) Modifier.clickable { shownFont = fontFile } else Modifier,
                 )
@@ -410,8 +420,21 @@ fun LicensesScreen(nav: AppNavigator) {
         val text = remember(file) { context.assets.open("licenses/$file").bufferedReader().use { it.readText() } }
         AlertDialog(
             onDismissRequest = { shownFont = null },
-            confirmButton = { TextButton(onClick = { shownFont = null }) { Text("Cerrar", color = MaterialTheme.colorScheme.onSurface) } },
+            confirmButton = { TextButton(onClick = { shownFont = null }) { Text(stringResource(R.string.action_close), color = MaterialTheme.colorScheme.onSurface) } },
             text = { Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.verticalScroll(rememberScrollState())) },
         )
     }
+}
+
+/**
+ * Android 13+ lets each app have its own language (Settings > Apps > Bookintok > Language), so this
+ * opens that page. Older versions only have the phone's language.
+ */
+private fun openLanguageSettings(context: Context) {
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+    } else {
+        Intent(Settings.ACTION_LOCALE_SETTINGS)
+    }
+    runCatching { context.startActivity(intent) }
 }

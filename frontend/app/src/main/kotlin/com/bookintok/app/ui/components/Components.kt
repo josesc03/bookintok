@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.bookintok.app.BuildConfig
 import com.bookintok.app.ui.theme.BookintokColors
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
 
 // Mobile-first building blocks. They follow the Hukly design (type, radii, palette) adapted to a
 // phone: full-width controls, flat lists, and colour used for fills rather than for text.
@@ -222,9 +224,10 @@ fun SelectField(
     options: List<String>,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Selecciona",
+    placeholder: String = stringResource(R.string.select_placeholder),
     otherOption: String? = null,
     allowClear: Boolean = false,
+    optionLabel: @Composable (String) -> String = { it },
 ) {
     var expanded by remember { mutableStateOf(false) }
     val isOther = otherOption != null && value.isNotEmpty() && value !in options
@@ -233,7 +236,7 @@ fun SelectField(
         Text(label, style = MaterialTheme.typography.titleSmall)
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
             OutlinedTextField(
-                value = if (typingOther) otherOption.orEmpty() else value,
+                value = if (typingOther) optionLabel(otherOption.orEmpty()) else if (value.isEmpty()) "" else optionLabel(value),
                 onValueChange = {},
                 readOnly = true,
                 placeholder = { Text(placeholder) },
@@ -245,7 +248,7 @@ fun SelectField(
             )
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.exposedDropdownSize()) {
                 if (allowClear) {
-                    DropdownMenuItem(text = { Text("Cualquiera") }, onClick = {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.select_any)) }, onClick = {
                         typingOther = false
                         onValueChange("")
                         expanded = false
@@ -253,7 +256,7 @@ fun SelectField(
                 }
                 (options + listOfNotNull(otherOption)).forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option) },
+                        text = { Text(optionLabel(option)) },
                         onClick = {
                             expanded = false
                             if (option == otherOption) {
@@ -272,7 +275,7 @@ fun SelectField(
             OutlinedTextField(
                 value = value,
                 onValueChange = onValueChange,
-                placeholder = { Text("Escribe la categoría") },
+                placeholder = { Text(stringResource(R.string.select_type_category)) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.small,
                 textStyle = MaterialTheme.typography.bodyMedium,
@@ -348,7 +351,7 @@ fun BookCover(title: String, imageUrl: String?, modifier: Modifier = Modifier, s
         when {
             imageUrl != null -> AsyncImage(
                 model = apiImageUrl(imageUrl),
-                contentDescription = "Portada de $title",
+                contentDescription = stringResource(R.string.book_cover_description, title),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )

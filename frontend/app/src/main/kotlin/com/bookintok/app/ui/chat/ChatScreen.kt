@@ -99,10 +99,13 @@ import com.bookintok.app.ui.theme.BookintokColors
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalConfiguration
+import com.bookintok.app.ui.common.asString
 
 private val timeFormat = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
-private val dayFormat = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.forLanguageTag("es"))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,7 +138,7 @@ fun ChatScreen(nav: AppNavigator, viewModel: ChatViewModel = hiltViewModel(), sa
         topBar = {
             Column {
                 TopAppBar(
-                    navigationIcon = { IconButton(onClick = nav.back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás") } },
+                    navigationIcon = { IconButton(onClick = nav.back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) } },
                     title = {
                         Row(
                             Modifier.clickable(enabled = counterpart != null) { counterpart?.let { nav.openUser(it.uid) } },
@@ -178,12 +181,12 @@ fun ChatScreen(nav: AppNavigator, viewModel: ChatViewModel = hiltViewModel(), sa
                     onClearReopen = viewModel::clearReopen,
                 )
                 AnimatedVisibility(state.connection == ChatConnection.Disconnected, enter = expandVertically(), exit = shrinkVertically()) {
-                    InfoBanner("Sin conexión: mostrando los mensajes guardados. Reconectando…")
+                    InfoBanner(stringResource(R.string.chat_offline))
                 }
                 AnimatedVisibility(state.notice != null, enter = expandVertically(), exit = shrinkVertically()) {
                     Surface(onClick = viewModel::dismissNotice, color = MaterialTheme.colorScheme.secondaryContainer) {
                         Text(
-                            state.notice.orEmpty(),
+                            state.notice?.asString().orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         )
@@ -201,16 +204,16 @@ fun ChatScreen(nav: AppNavigator, viewModel: ChatViewModel = hiltViewModel(), sa
         ) {
             if (state.showLoadOlder) {
                 item(key = "older") {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GhostButton("Ver mensajes anteriores", viewModel::loadOlder) }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GhostButton(stringResource(R.string.chat_load_older), viewModel::loadOlder) }
                 }
             }
             if (state.messages.isEmpty()) {
                 item(key = "hello") {
                     Text(
                         when {
-                            exchange?.status == ExchangeStatus.CANCELLED -> "El intercambio se canceló. Si queréis seguir, pedid retomarlo."
-                            state.canWrite -> "Escribe a @${counterpart?.nickname.orEmpty()} para quedar y hacer el intercambio."
-                            else -> "No hay mensajes."
+                            exchange?.status == ExchangeStatus.CANCELLED -> stringResource(R.string.chat_empty_cancelled)
+                            state.canWrite -> stringResource(R.string.chat_empty_hello, counterpart?.nickname.orEmpty())
+                            else -> stringResource(R.string.chat_empty)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -291,15 +294,15 @@ fun ChatScreen(nav: AppNavigator, viewModel: ChatViewModel = hiltViewModel(), sa
     if (confirmCancel) {
         AlertDialog(
             onDismissRequest = { confirmCancel = false },
-            title = { Text("¿Cancelar el intercambio?") },
-            text = { Text("El libro seguirá disponible para otras personas y el chat quedará en solo lectura. Más adelante podréis retomarlo si los dos estáis de acuerdo.") },
+            title = { Text(stringResource(R.string.chat_cancel_title)) },
+            text = { Text(stringResource(R.string.chat_cancel_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmCancel = false
                     viewModel.cancel()
-                }) { Text("Cancelar intercambio", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.chat_cancel_exchange), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Volver", color = MaterialTheme.colorScheme.onSurface) } },
+            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(stringResource(R.string.action_go_back), color = MaterialTheme.colorScheme.onSurface) } },
         )
     }
 }
@@ -316,10 +319,10 @@ private fun ChatMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Opciones del chat") }
+        IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.chat_options)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text("Ver perfil de @${state.counterpart?.nickname.orEmpty()}") },
+                text = { Text(stringResource(R.string.chat_see_profile, state.counterpart?.nickname.orEmpty())) },
                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                 onClick = {
                     open = false
@@ -327,7 +330,7 @@ private fun ChatMenu(
                 },
             )
             DropdownMenuItem(
-                text = { Text("Ver el libro") },
+                text = { Text(stringResource(R.string.chat_see_book)) },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null) },
                 onClick = {
                     open = false
@@ -336,7 +339,7 @@ private fun ChatMenu(
             )
             val archived = state.exchange?.archived == true
             DropdownMenuItem(
-                text = { Text(if (archived) "Desarchivar chat" else "Archivar chat") },
+                text = { Text(stringResource(if (archived) R.string.chat_unarchive else R.string.chat_archive)) },
                 leadingIcon = { Icon(if (archived) Icons.Default.Unarchive else Icons.Default.Archive, contentDescription = null) },
                 onClick = {
                     open = false
@@ -345,7 +348,7 @@ private fun ChatMenu(
             )
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("Denunciar") },
+                text = { Text(stringResource(R.string.action_report)) },
                 leadingIcon = { Icon(Icons.Default.Flag, contentDescription = null) },
                 onClick = {
                     open = false
@@ -353,7 +356,7 @@ private fun ChatMenu(
                 },
             )
             DropdownMenuItem(
-                text = { Text("Bloquear a @${state.counterpart?.nickname.orEmpty()}", color = MaterialTheme.colorScheme.error) },
+                text = { Text(stringResource(R.string.action_block_user, state.counterpart?.nickname.orEmpty()), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = { Icon(Icons.Default.PersonOff, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                 onClick = {
                     open = false
@@ -362,7 +365,7 @@ private fun ChatMenu(
             )
             if (state.exchange?.isOpen == true) {
                 DropdownMenuItem(
-                    text = { Text("Cancelar intercambio", color = MaterialTheme.colorScheme.error) },
+                    text = { Text(stringResource(R.string.chat_cancel_exchange), color = MaterialTheme.colorScheme.error) },
                     leadingIcon = { Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     onClick = {
                         open = false
@@ -395,10 +398,10 @@ private fun StatusStrip(
             // The other participant wants to resume: this needs an answer, so it gets two buttons
             Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("@$nickname quiere retomar el intercambio.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.chat_other_wants_resume, nickname), style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PrimaryButton("Aceptar", onAcceptReopen)
-                        OutlineButton("Rechazar", onClearReopen)
+                        PrimaryButton(stringResource(R.string.action_accept), onAcceptReopen)
+                        OutlineButton(stringResource(R.string.action_reject), onClearReopen)
                     }
                 }
             }
@@ -412,21 +415,21 @@ private fun StatusStrip(
             ) {
                 val text = when (status) {
                     ExchangeStatus.PENDING ->
-                        if (iConfirmed) "Has confirmado. Falta que @$nickname confirme." else "¿Ya os habéis dado el libro? Confirmadlo los dos."
-                    ExchangeStatus.COMPLETED -> "Intercambio completado"
+                        if (iConfirmed) stringResource(R.string.chat_status_waiting_other, nickname) else stringResource(R.string.chat_status_confirm_both)
+                    ExchangeStatus.COMPLETED -> stringResource(R.string.chat_status_completed)
                     ExchangeStatus.CANCELLED -> when {
-                        blocked -> "Intercambio cancelado. Hay un bloqueo entre vosotros, así que no se puede retomar."
-                        askedByMe -> "Has pedido retomar el intercambio. Esperando a @$nickname."
-                        else -> "Intercambio cancelado."
+                        blocked -> stringResource(R.string.chat_status_cancelled_blocked)
+                        askedByMe -> stringResource(R.string.chat_status_resume_asked, nickname)
+                        else -> stringResource(R.string.chat_status_cancelled)
                     }
                 }
                 Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 when {
-                    status == ExchangeStatus.PENDING && !iConfirmed -> PrimaryButton("Confirmar", onConfirm)
-                    status == ExchangeStatus.COMPLETED && canRate -> SecondaryButton("Valorar", onRate, icon = Icons.Default.Star)
+                    status == ExchangeStatus.PENDING && !iConfirmed -> PrimaryButton(stringResource(R.string.action_confirm), onConfirm)
+                    status == ExchangeStatus.COMPLETED && canRate -> SecondaryButton(stringResource(R.string.chat_rate), onRate, icon = Icons.Default.Star)
                     status == ExchangeStatus.CANCELLED && blocked -> Unit
-                    status == ExchangeStatus.CANCELLED && askedByMe -> GhostButton("Retirar", onClearReopen)
-                    status == ExchangeStatus.CANCELLED -> SecondaryButton("Pedir retomar", onRequestReopen)
+                    status == ExchangeStatus.CANCELLED && askedByMe -> GhostButton(stringResource(R.string.chat_withdraw), onClearReopen)
+                    status == ExchangeStatus.CANCELLED -> SecondaryButton(stringResource(R.string.chat_ask_resume), onRequestReopen)
                 }
             }
         }
@@ -436,9 +439,12 @@ private fun StatusStrip(
 @Composable
 private fun DayHeader(day: LocalDate, modifier: Modifier = Modifier) {
     val label = when (day) {
-        LocalDate.now() -> "Hoy"
-        LocalDate.now().minusDays(1) -> "Ayer"
-        else -> dayFormat.format(day).replaceFirstChar { it.uppercase() }
+        LocalDate.now() -> stringResource(R.string.chat_today)
+        LocalDate.now().minusDays(1) -> stringResource(R.string.chat_yesterday)
+        else -> {
+            val locale = LocalConfiguration.current.locales[0]
+            DateTimeFormatter.ofPattern(stringResource(R.string.chat_day_format), locale).format(day).replaceFirstChar { it.titlecase(locale) }
+        }
     }
     Box(modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(50)) {
@@ -488,7 +494,7 @@ private fun MessageActions(message: ChatMessage, canDelete: Boolean, onDelete: (
             )
             val colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
             ListItem(
-                headlineContent = { Text("Copiar texto") },
+                headlineContent = { Text(stringResource(R.string.chat_copy_text)) },
                 leadingContent = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                 colors = colors,
                 modifier = Modifier.clickable {
@@ -498,8 +504,8 @@ private fun MessageActions(message: ChatMessage, canDelete: Boolean, onDelete: (
             )
             if (canDelete) {
                 ListItem(
-                    headlineContent = { Text("Eliminar mensaje", color = MaterialTheme.colorScheme.error) },
-                    supportingContent = { Text("Se borrará para los dos. Solo puedes hacerlo durante 30 minutos.") },
+                    headlineContent = { Text(stringResource(R.string.chat_delete_message), color = MaterialTheme.colorScheme.error) },
+                    supportingContent = { Text(stringResource(R.string.chat_delete_message_body)) },
                     leadingContent = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     colors = colors,
                     modifier = Modifier.clickable(onClick = onDelete),
@@ -536,7 +542,7 @@ private fun InputBar(state: ChatUiState, onDraft: (String) -> Unit, onSend: () -
                     OutlinedTextField(
                         value = state.draft,
                         onValueChange = onDraft,
-                        placeholder = { Text(if (state.connection == ChatConnection.Connected) "Mensaje" else "Conectando…") },
+                        placeholder = { Text(stringResource(if (state.connection == ChatConnection.Connected) R.string.chat_message_placeholder else R.string.chat_connecting)) },
                         modifier = Modifier.weight(1f),
                         maxLines = 4,
                         shape = RoundedCornerShape(24.dp),
@@ -550,14 +556,14 @@ private fun InputBar(state: ChatUiState, onDraft: (String) -> Unit, onSend: () -
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = BookintokColors.Ink,
                         ),
-                    ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar") }
+                    ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.action_send)) }
                 }
             } else {
                 Text(
                     if (state.exchange?.status == ExchangeStatus.CANCELLED) {
-                        "Intercambio cancelado: el chat es de solo lectura hasta que lo retoméis."
+                        stringResource(R.string.chat_read_only_cancelled)
                     } else {
-                        "El intercambio se completó: este chat ya es de solo lectura."
+                        stringResource(R.string.chat_read_only_completed)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -575,7 +581,7 @@ private fun RatingDialog(nickname: String, onDismiss: () -> Unit, onSubmit: (Int
     var comment by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("¿Qué tal con @$nickname?") },
+        title = { Text(stringResource(R.string.chat_rate_title, nickname)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row {
@@ -583,7 +589,7 @@ private fun RatingDialog(nickname: String, onDismiss: () -> Unit, onSubmit: (Int
                         IconButton(onClick = { score = value }) {
                             Icon(
                                 if (value <= score) Icons.Default.Star else Icons.Default.StarBorder,
-                                contentDescription = "$value estrellas",
+                                contentDescription = pluralStringResource(R.plurals.chat_stars, value, value),
                                 tint = Color(0xFFE0A100),
                             )
                         }
@@ -592,13 +598,13 @@ private fun RatingDialog(nickname: String, onDismiss: () -> Unit, onSubmit: (Int
                 OutlinedTextField(
                     value = comment,
                     onValueChange = { comment = it },
-                    placeholder = { Text("Comentario (opcional)") },
+                    placeholder = { Text(stringResource(R.string.chat_rate_comment)) },
                     colors = bookintokFieldColors(),
                     shape = RoundedCornerShape(12.dp),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onSubmit(score, comment) }) { Text("Enviar", color = MaterialTheme.colorScheme.onSurface) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Ahora no", color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+        confirmButton = { TextButton(onClick = { onSubmit(score, comment) }) { Text(stringResource(R.string.action_send), color = MaterialTheme.colorScheme.onSurface) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_not_now), color = MaterialTheme.colorScheme.onSurfaceVariant) } },
     )
 }

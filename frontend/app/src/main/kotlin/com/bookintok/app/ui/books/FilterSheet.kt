@@ -40,6 +40,10 @@ import com.bookintok.app.ui.components.GhostButton
 import com.bookintok.app.ui.components.PrimaryButton
 import com.bookintok.app.ui.components.SelectField
 import com.bookintok.app.ui.theme.BookintokColors
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import androidx.compose.ui.res.pluralStringResource
+import com.bookintok.app.ui.common.catalogLabel
 
 /**
  * Search filters in a bottom sheet. Changes are kept as a draft and only applied with
@@ -54,8 +58,8 @@ fun FilterSheet(current: BookSearch, onApply: (BookSearch) -> Unit, onDismiss: (
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Filtros", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                GhostButton("Restablecer", onClick = {
+                Text(stringResource(R.string.filters_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                GhostButton(stringResource(R.string.filters_reset), onClick = {
                     draft = BookSearch(query = current.query, maxDistanceKm = DistanceSteps.DEFAULT_KM)
                 })
             }
@@ -65,25 +69,26 @@ fun FilterSheet(current: BookSearch, onApply: (BookSearch) -> Unit, onDismiss: (
             ) {
                 DistanceFilter(draft.maxDistanceKm ?: DistanceSteps.DEFAULT_KM) { draft = draft.copy(maxDistanceKm = it) }
 
-                ChoiceSection("Idioma", BookCatalog.LANGUAGES, draft.languages, { it }) { draft = draft.copy(languages = it) }
+                ChoiceSection(stringResource(R.string.book_language), BookCatalog.LANGUAGES, draft.languages, { catalogLabel(it) }) { draft = draft.copy(languages = it) }
 
                 SelectField(
-                    label = "Categoría",
+                    label = stringResource(R.string.book_category),
                     value = draft.category.orEmpty(),
                     options = BookCatalog.CATEGORIES,
                     onValueChange = { draft = draft.copy(category = it.ifBlank { null }) },
-                    placeholder = "Cualquier categoría",
+                    placeholder = stringResource(R.string.filters_any_category),
                     otherOption = BookCatalog.OTHER,
                     allowClear = true,
+                    optionLabel = { catalogLabel(it) },
                 )
 
-                ChoiceSection("Estado", BookCondition.entries, draft.conditions, { it.label }) { draft = draft.copy(conditions = it) }
+                ChoiceSection(stringResource(R.string.book_condition), BookCondition.entries, draft.conditions, { it.label }) { draft = draft.copy(conditions = it) }
 
-                ChoiceSection("Cubierta", CoverType.entries, draft.coverTypes, { it.label }) { draft = draft.copy(coverTypes = it) }
+                ChoiceSection(stringResource(R.string.book_cover), CoverType.entries, draft.coverTypes, { it.label }) { draft = draft.copy(coverTypes = it) }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
             PrimaryButton(
-                "Ver resultados",
+                stringResource(R.string.filters_apply),
                 onClick = { onApply(draft) },
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
             )
@@ -95,8 +100,8 @@ fun FilterSheet(current: BookSearch, onApply: (BookSearch) -> Unit, onDismiss: (
 private fun DistanceFilter(km: Int, onChange: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Distancia", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text("Hasta $km km", style = MaterialTheme.typography.titleMedium, color = BookintokColors.Accent)
+            Text(stringResource(R.string.filters_distance), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.filters_up_to_km, km), style = MaterialTheme.typography.titleMedium, color = BookintokColors.Accent)
         }
         val steps = DistanceSteps.values
         Slider(
@@ -119,12 +124,12 @@ private fun DistanceFilter(km: Int, onChange: (Int) -> Unit) {
 /** Multi-select chips: any of the selected values matches. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> ChoiceSection(title: String, options: List<T>, selected: Set<T>, label: (T) -> String, onChange: (Set<T>) -> Unit) {
+private fun <T> ChoiceSection(title: String, options: List<T>, selected: Set<T>, label: @Composable (T) -> String, onChange: (Set<T>) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (selected.isNotEmpty()) {
-                Text("${selected.size} seleccionado${if (selected.size > 1) "s" else ""}", style = MaterialTheme.typography.labelMedium)
+                Text(pluralStringResource(R.plurals.filters_selected, selected.size, selected.size), style = MaterialTheme.typography.labelMedium)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

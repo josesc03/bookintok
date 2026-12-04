@@ -7,8 +7,9 @@ data class LegalSection(val heading: String, val paragraphs: List<String>)
 data class LegalDocument(val title: String, val updated: String, val intro: String, val sections: List<LegalSection>)
 
 /**
- * Privacy policy and terms of use shown in the app. The owner and the contact address come from
- * local.properties (legal.owner, legal.email), so they are not hard-coded in the repository.
+ * Privacy policy and terms of use shown in the app, in Spanish and in English ([LegalTextsEn]).
+ * The owner and the contact address come from local.properties (legal.owner, legal.email), so they
+ * are not hard-coded in the repository.
  */
 object LegalTexts {
     private const val UPDATED = "27 de noviembre de 2026"
@@ -16,7 +17,7 @@ object LegalTexts {
     val owner: String = BuildConfig.LEGAL_OWNER.ifBlank { "[Nombre del responsable]" }
     val email: String = BuildConfig.LEGAL_EMAIL.ifBlank { "[email de contacto]" }
 
-    val privacy = LegalDocument(
+    private val privacyEs = LegalDocument(
         title = "Política de privacidad",
         updated = UPDATED,
         intro = "Bookintok es una aplicación gratuita para intercambiar libros con gente cercana. " +
@@ -81,7 +82,7 @@ object LegalTexts {
         ),
     )
 
-    val terms = LegalDocument(
+    private val termsEs = LegalDocument(
         title = "Términos de uso",
         updated = UPDATED,
         intro = "Al crear una cuenta en Bookintok aceptas estas condiciones. Son pocas y sencillas.",
@@ -143,7 +144,12 @@ object LegalTexts {
         ),
     )
 
-    fun byKey(key: String) = if (key == TERMS) terms else privacy
+    /** [language] is the app's language code, e.g. "es" or "en". Any language but English gets Spanish. */
+    fun privacy(language: String) = if (language == "en") LegalTextsEn.privacy(owner, email) else privacyEs
+
+    fun terms(language: String) = if (language == "en") LegalTextsEn.terms(email) else termsEs
+
+    fun byKey(key: String, language: String) = if (key == TERMS) terms(language) else privacy(language)
 
     const val PRIVACY = "privacy"
     const val TERMS = "terms"

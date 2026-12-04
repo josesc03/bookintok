@@ -41,8 +41,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.uiText
+import com.bookintok.app.ui.common.label
 
-data class SafetyUiState(val working: Boolean = false, val message: String? = null, val blocked: Boolean = false)
+data class SafetyUiState(val working: Boolean = false, val message: UiText? = null, val blocked: Boolean = false)
 
 /** Report and block, shared by the chat and the public profile. */
 @HiltViewModel
@@ -50,18 +55,18 @@ class SafetyViewModel @Inject constructor(private val safety: SafetyRepository) 
     private val _state = MutableStateFlow(SafetyUiState())
     val state = _state.asStateFlow()
 
-    fun report(uid: String, reason: ReportReason, comment: String?, exchangeId: Long?) = run("Gracias, revisaremos tu denuncia.") {
+    fun report(uid: String, reason: ReportReason, comment: String?, exchangeId: Long?) = run(uiText(R.string.report_sent)) {
         safety.report(uid, reason, comment, exchangeId)
     }
 
-    fun block(uid: String, nickname: String) = run("Has bloqueado a @$nickname.") {
+    fun block(uid: String, nickname: String) = run(uiText(R.string.block_done, nickname)) {
         safety.block(uid)
         _state.update { it.copy(blocked = true) }
     }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
-    private fun run(success: String, block: suspend () -> Unit) {
+    private fun run(success: UiText, block: suspend () -> Unit) {
         viewModelScope.launch {
             _state.update { it.copy(working = true) }
             try {
@@ -87,9 +92,9 @@ fun ReportSheet(nickname: String, working: Boolean, onDismiss: () -> Unit, onSen
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Denunciar a @$nickname", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.report_title, nickname), style = MaterialTheme.typography.titleLarge)
             Text(
-                "La denuncia es anónima para @$nickname. La revisaremos y tomaremos medidas si incumple las normas.",
+                stringResource(R.string.report_body, nickname),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -106,9 +111,9 @@ fun ReportSheet(nickname: String, working: Boolean, onDismiss: () -> Unit, onSen
                     Text(option.label, style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            FormField("Detalles (opcional)", comment, { comment = it.take(1000) }, placeholder = "Cuéntanos qué ha pasado")
+            FormField(stringResource(R.string.report_details), comment, { comment = it.take(1000) }, placeholder = stringResource(R.string.report_details_placeholder))
             PrimaryButton(
-                "Enviar denuncia",
+                stringResource(R.string.report_send),
                 onClick = { reason?.let { onSend(it, comment) } },
                 enabled = reason != null,
                 loading = working,
@@ -123,14 +128,11 @@ fun BlockDialog(nickname: String, onDismiss: () -> Unit, onConfirm: () -> Unit) 
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("¿Bloquear a @$nickname?") },
+        title = { Text(stringResource(R.string.block_title, nickname)) },
         text = {
-            Text(
-                "Dejaréis de ver los libros del otro, se cancelarán vuestros intercambios abiertos y no podréis " +
-                    "empezar ni retomar ninguno. Puedes desbloquearle desde Ajustes.",
-            )
+            Text(stringResource(R.string.block_body))
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Bloquear", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar", color = MaterialTheme.colorScheme.onSurface) } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_block), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurface) } },
     )
 }

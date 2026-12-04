@@ -45,13 +45,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.asString
 
 data class ProfileUiState(
     val profile: MyProfileDto? = null,
     val books: List<BookDto> = emptyList(),
     val ratings: List<RatingDto> = emptyList(),
     val loading: Boolean = true,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 @HiltViewModel
@@ -97,8 +101,8 @@ fun ProfileScreen(nav: AppNavigator, viewModel: ProfileViewModel = hiltViewModel
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Perfil", style = MaterialTheme.typography.headlineMedium) },
-                actions = { IconButton(onClick = nav.openSettings) { Icon(Icons.Default.Settings, contentDescription = "Ajustes") } },
+                title = { Text(stringResource(R.string.tab_profile), style = MaterialTheme.typography.headlineMedium) },
+                actions = { IconButton(onClick = nav.openSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -109,9 +113,9 @@ fun ProfileScreen(nav: AppNavigator, viewModel: ProfileViewModel = hiltViewModel
                 0 -> LoadingBox()
                 1 -> EmptyState(
                     Icons.Default.ErrorOutline,
-                    "No hemos podido cargar tu perfil",
-                    state.error ?: "Inténtalo de nuevo en un momento.",
-                    actionLabel = "Reintentar",
+                    stringResource(R.string.profile_load_error),
+                    state.error?.asString() ?: stringResource(R.string.try_again_soon),
+                    actionLabel = stringResource(R.string.action_retry),
                     onAction = viewModel::load,
                     modifier = Modifier.padding(padding),
                 )
@@ -122,12 +126,12 @@ fun ProfileScreen(nav: AppNavigator, viewModel: ProfileViewModel = hiltViewModel
                             displayName = profile.displayName,
                             rating = profile.rating,
                             locationLabel = profile.locationLabel,
-                            trailing = { GhostButton("Cambiar", nav.changeLocation) },
+                            trailing = { GhostButton(stringResource(R.string.action_change), nav.changeLocation) },
                         )
                     },
                     books = state.books,
                     ratings = state.ratings,
-                    booksEmpty = "Publica tu primer libro desde Explorar.",
+                    booksEmpty = stringResource(R.string.profile_my_books_empty),
                     onBookClick = nav.openBook,
                     contentPadding = padding,
                 )

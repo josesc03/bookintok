@@ -52,13 +52,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.asString
+import androidx.compose.ui.platform.LocalContext
 
 data class UserProfileUiState(
     val profile: PublicProfileDto? = null,
     val books: List<BookDto> = emptyList(),
     val ratings: List<RatingDto> = emptyList(),
     val loading: Boolean = true,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 /** Another user's public profile: name, area, rating, their books and what others said. */
@@ -105,9 +110,10 @@ fun UserProfileScreen(
     var reporting by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     LaunchedEffect(safetyState.message) {
         safetyState.message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.asString(context))
             safety.dismissMessage()
         }
     }
@@ -139,14 +145,14 @@ fun UserProfileScreen(
         topBar = {
             TopAppBar(
                 title = {},
-                navigationIcon = { IconButton(onClick = nav.back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás") } },
+                navigationIcon = { IconButton(onClick = nav.back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) } },
                 actions = {
                     if (profile != null) {
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Más opciones") }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Denunciar") },
+                                    text = { Text(stringResource(R.string.action_report)) },
                                     leadingIcon = { Icon(Icons.Default.Flag, contentDescription = null) },
                                     onClick = {
                                         menu = false
@@ -154,7 +160,7 @@ fun UserProfileScreen(
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Bloquear a @${profile.nickname}", color = MaterialTheme.colorScheme.error) },
+                                    text = { Text(stringResource(R.string.action_block_user, profile.nickname), color = MaterialTheme.colorScheme.error) },
                                     leadingIcon = { Icon(Icons.Default.PersonOff, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                     onClick = {
                                         menu = false
@@ -174,9 +180,9 @@ fun UserProfileScreen(
                 0 -> LoadingBox()
                 1 -> EmptyState(
                     Icons.Default.ErrorOutline,
-                    "No hemos podido abrir el perfil",
-                    state.error ?: "Inténtalo de nuevo en un momento.",
-                    actionLabel = "Reintentar",
+                    stringResource(R.string.user_profile_load_error),
+                    state.error?.asString() ?: stringResource(R.string.try_again_soon),
+                    actionLabel = stringResource(R.string.action_retry),
                     onAction = viewModel::load,
                     modifier = Modifier.padding(padding),
                 )
@@ -184,7 +190,7 @@ fun UserProfileScreen(
                     header = { ProfileHeader(profile!!.nickname, profile.displayName, profile.rating, profile.locationLabel) },
                     books = state.books,
                     ratings = state.ratings,
-                    booksEmpty = "Todavía no ha publicado ningún libro.",
+                    booksEmpty = stringResource(R.string.user_profile_books_empty),
                     onBookClick = nav.openBook,
                     contentPadding = padding,
                 )

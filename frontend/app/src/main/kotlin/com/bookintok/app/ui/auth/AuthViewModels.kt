@@ -12,13 +12,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.uiText
 
 data class LoginUiState(
     val email: String = "",
     val password: String = "",
     val isSignUp: Boolean = false,
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 @HiltViewModel
@@ -45,7 +48,7 @@ class LoginViewModel @Inject constructor(private val auth: AuthRepository) : Vie
     fun submit() {
         val current = _state.value
         if (current.email.isBlank() || current.password.length < 6) {
-            _state.update { it.copy(error = "Introduce tu email y una contraseña de al menos 6 caracteres") }
+            _state.update { it.copy(error = uiText(R.string.login_missing_fields)) }
             return
         }
         work {
@@ -72,7 +75,7 @@ data class ProfileSetupUiState(
     val nickname: String = "",
     val displayName: String = "",
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val done: Boolean = false,
 )
 
@@ -88,7 +91,7 @@ class ProfileSetupViewModel @Inject constructor(private val users: UserRepositor
     fun submit() {
         val nickname = _state.value.nickname.trim()
         if (!NICKNAME.matches(nickname)) {
-            _state.update { it.copy(error = "Entre 3 y 30 caracteres: letras, números, '_' o '.'") }
+            _state.update { it.copy(error = uiText(R.string.profile_setup_nickname_rules)) }
             return
         }
         _state.update { it.copy(loading = true, error = null) }
@@ -109,7 +112,7 @@ class ProfileSetupViewModel @Inject constructor(private val users: UserRepositor
     }
 }
 
-data class VerifyEmailUiState(val working: Boolean = false, val message: String? = null, val verified: Boolean = false)
+data class VerifyEmailUiState(val working: Boolean = false, val message: UiText? = null, val verified: Boolean = false)
 
 @HiltViewModel
 class VerifyEmailViewModel @Inject constructor(
@@ -125,13 +128,13 @@ class VerifyEmailViewModel @Inject constructor(
         if (user?.emailVerified == true) {
             _state.update { it.copy(verified = true) }
         } else {
-            _state.update { it.copy(message = "Todavía no aparece como verificado. Abre el enlace del correo e inténtalo de nuevo.") }
+            _state.update { it.copy(message = uiText(R.string.verify_not_yet)) }
         }
     }
 
     fun resend() = work {
         auth.sendVerificationEmail()
-        _state.update { it.copy(message = "Te hemos enviado otro correo. Revisa también la carpeta de spam.") }
+        _state.update { it.copy(message = uiText(R.string.verify_sent_again)) }
     }
 
     fun signOut() = work { users.signOut() }

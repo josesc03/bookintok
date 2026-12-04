@@ -34,6 +34,7 @@ import kotlinx.serialization.Serializable
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
+import com.bookintok.app.R
 
 @Serializable
 private data class DeviceRequest(val token: String)
@@ -73,8 +74,9 @@ object ChatNotifications {
     private const val CHANNEL_ID = "chats"
 
     fun createChannel(context: Context) {
-        val channel = NotificationChannel(CHANNEL_ID, "Chats", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Mensajes y novedades de tus intercambios"
+        // Creating it again with the same id only updates the name, e.g. after a language change
+        val channel = NotificationChannel(CHANNEL_ID, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = context.getString(R.string.notification_channel_body)
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -130,6 +132,27 @@ class BookintokMessagingService : FirebaseMessagingService() {
         val data = message.data
         val exchangeId = data["exchangeId"]?.toLongOrNull() ?: return
         if (!preferences.allows(data["type"])) return
-        ChatNotifications.show(this, exchangeId, data["title"].orEmpty().ifEmpty { "Bookintok" }, data["body"].orEmpty())
+        val body = exchangeEventText(data) ?: data["body"].orEmpty()
+        ChatNotifications.show(this, exchangeId, data["title"].orEmpty().ifEmpty { "Bookintok" }, body)
+    }
+
+    /**
+     * The server also sends exchange updates as data (event, who and which book), so the text is
+     * written here in the app's language. Unknown events fall back to the server's text.
+     */
+    private fun exchangeEventText(data: Map<String, String>): String? {
+        val event = data["event"] ?: return null
+        val actor = data["actor"] ?: return null
+        val book = data["book"] ?: return null
+        val text = when (event) {
+            "created" -> R.string.push_exchange_created
+            "confirmed" -> R.string.push_exchange_confirmed
+            "cancelled" -> R.string.push_exchange_cancelled
+            "reopen_requested" -> R.string.push_exchange_reopen_requested
+            "reopen_accepted" -> R.string.push_exchange_reopen_accepted
+            "reopen_rejected" -> R.string.push_exchange_reopen_rejected
+            else -> return null
+        }
+        return getString(text, actor, book)
     }
 }

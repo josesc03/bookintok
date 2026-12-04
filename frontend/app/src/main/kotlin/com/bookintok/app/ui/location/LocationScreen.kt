@@ -69,6 +69,9 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.asString
 
 /**
  * Where the user is. Shown after sign-up and from the profile.
@@ -92,7 +95,7 @@ fun LocationScreen(
             Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val back = if (state.mode != LocationMode.CHOOSE) ({ viewModel.show(LocationMode.CHOOSE) }) else onBack
                 if (back != null) {
-                    IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás") }
+                    IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 }
             }
         }
@@ -126,32 +129,32 @@ private fun ChooseMode(state: LocationUiState, viewModel: LocationViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("¿Dónde estás?", style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.location_title), style = MaterialTheme.typography.headlineLarge)
         Text(
-            "Así te enseñamos los libros que tienes cerca. Elige como prefieras:",
+            stringResource(R.string.location_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OptionCard(
             icon = Icons.Default.MyLocation,
-            title = if (locating || state.saving) "Buscando tu ubicación…" else "Usar mi ubicación",
-            description = "La forma más rápida. Solo usamos una ubicación aproximada.",
+            title = stringResource(if (locating || state.saving) R.string.location_gps_searching else R.string.location_gps),
+            description = stringResource(R.string.location_gps_body),
             enabled = !locating && !state.saving,
             onClick = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
         )
         OptionCard(
             icon = Icons.Default.Place,
-            title = "Elegir mi provincia",
-            description = "Sin permisos: eliges tu comunidad y tu provincia.",
+            title = stringResource(R.string.location_province),
+            description = stringResource(R.string.location_province_body),
             onClick = { viewModel.show(LocationMode.PROVINCE) },
         )
         OptionCard(
             icon = Icons.Default.Map,
-            title = "Marcar un punto en el mapa",
-            description = "Por ejemplo, el barrio donde quieres quedar para los intercambios.",
+            title = stringResource(R.string.location_map),
+            description = stringResource(R.string.location_map_body),
             onClick = { viewModel.show(LocationMode.MAP) },
         )
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        state.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         PrivacyNote()
     }
 }
@@ -178,8 +181,7 @@ private fun PrivacyNote() {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "Tu ubicación exacta nunca se guarda ni se comparte. Guardamos un punto aproximado (a ~1 km) " +
-                    "y los demás solo ven tu municipio o provincia y una distancia redondeada.",
+                stringResource(R.string.location_privacy_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -194,26 +196,26 @@ private fun ProvincePicker(state: LocationUiState, viewModel: LocationViewModel)
         Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text("Elige tu provincia", style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.location_province_title), style = MaterialTheme.typography.headlineLarge)
         Dropdown(
-            label = "Comunidad autónoma",
-            placeholder = "Selecciona tu comunidad",
+            label = stringResource(R.string.location_region),
+            placeholder = stringResource(R.string.location_region_placeholder),
             selected = state.region?.name,
             options = state.regions.map { it.name },
             onSelect = { name -> state.regions.first { it.name == name }.let(viewModel::selectRegion) },
         )
         Dropdown(
-            label = "Provincia",
-            placeholder = if (state.region == null) "Primero elige la comunidad" else "Selecciona tu provincia",
+            label = stringResource(R.string.location_province_label),
+            placeholder = stringResource(if (state.region == null) R.string.location_region_first else R.string.location_province_placeholder),
             selected = state.province?.name,
             options = state.region?.provinces?.map { it.name }.orEmpty(),
             enabled = state.region != null,
             onSelect = { name -> state.region?.provinces?.first { it.name == name }?.let(viewModel::selectProvince) },
         )
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        state.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         Box(Modifier.weight(1f))
         PrimaryButton(
-            "Guardar ubicación",
+            stringResource(R.string.location_save),
             onClick = viewModel::saveProvince,
             enabled = state.province != null,
             loading = state.saving,
@@ -276,9 +278,9 @@ private fun MapPicker(state: LocationUiState, viewModel: LocationViewModel) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Marca un punto", style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.location_map_title), style = MaterialTheme.typography.headlineLarge)
             Text(
-                "Toca el mapa donde te viene bien quedar. No hace falta que sea tu casa.",
+                stringResource(R.string.location_map_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -287,18 +289,18 @@ private fun MapPicker(state: LocationUiState, viewModel: LocationViewModel) {
             OsmMap(context, state.mapPoint, onTap = viewModel::pickOnMap)
         }
         state.error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 24.dp))
+            Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 24.dp))
         }
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PrimaryButton(
-                if (state.mapPoint == null) "Toca el mapa para elegir" else "Guardar este punto",
+                stringResource(if (state.mapPoint == null) R.string.location_map_tap else R.string.location_map_save),
                 onClick = viewModel::saveMapPoint,
                 enabled = state.mapPoint != null,
                 loading = state.saving,
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "Mapa © colaboradores de OpenStreetMap",
+                stringResource(R.string.location_map_attribution),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally),

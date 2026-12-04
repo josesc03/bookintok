@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.uiText
 
 val DELETE_WINDOW: java.time.Duration = java.time.Duration.ofMinutes(30)
 
@@ -42,7 +45,7 @@ data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
     val connection: ChatConnection = ChatConnection.Connecting,
     val draft: String = "",
-    val notice: String? = null,
+    val notice: UiText? = null,
     val canLoadOlder: Boolean = true,
     val rated: Boolean = false,
 ) {
@@ -84,7 +87,7 @@ class ChatViewModel @Inject constructor(
     private val local = MutableStateFlow(
         ChatUiState(
             myUid = auth.currentUidNow().orEmpty(),
-            notice = if (route.existing) "Ya tienes un chat sobre este libro: te hemos traído a él." else null,
+            notice = if (route.existing) uiText(R.string.chat_existing) else null,
         ),
     )
 
@@ -130,7 +133,7 @@ class ChatViewModel @Inject constructor(
                 }
                 local.update {
                     when (connection) {
-                        is ChatConnection.Rejected -> it.copy(notice = connection.reason)
+                        is ChatConnection.Rejected -> it.copy(notice = UiText.Plain(connection.reason))
                         else -> it.copy(connection = connection)
                     }
                 }
@@ -149,17 +152,17 @@ class ChatViewModel @Inject constructor(
             exchanges.requestReopen(exchangeId)
         } catch (e: ApiException) {
             if (e.status != 403) throw e
-            local.update { it.copy(notice = "No se puede retomar: uno de los dos ha bloqueado al otro.") }
+            local.update { it.copy(notice = uiText(R.string.chat_cannot_resume_blocked)) }
             return@launchCatching
         }
         chat.notifyExchangeChanged(exchangeId, ExchangeEvent.REOPEN_REQUESTED)
-        local.update { it.copy(notice = "Le hemos pedido a @${state.value.counterpart?.nickname.orEmpty()} retomar el intercambio") }
+        local.update { it.copy(notice = uiText(R.string.chat_resume_requested, state.value.counterpart?.nickname.orEmpty())) }
     }
 
     fun acceptReopen() = launchCatching {
         exchanges.acceptReopen(exchangeId)
         chat.notifyExchangeChanged(exchangeId, ExchangeEvent.REOPEN_ACCEPTED)
-        local.update { it.copy(notice = "Intercambio retomado: ya podéis volver a escribir") }
+        local.update { it.copy(notice = uiText(R.string.chat_resumed)) }
     }
 
     /** Rejects the other participant's request, or withdraws one's own. */
@@ -202,12 +205,12 @@ class ChatViewModel @Inject constructor(
     fun toggleArchived() = launchCatching {
         val archived = state.value.exchange?.archived ?: return@launchCatching
         exchanges.setArchived(exchangeId, !archived)
-        local.update { it.copy(notice = if (archived) "Chat restaurado" else "Chat archivado") }
+        local.update { it.copy(notice = uiText(if (archived) R.string.chat_unarchived else R.string.chat_archived)) }
     }
 
     fun dismissNotice() = local.update { it.copy(notice = null) }
 
-    fun showNotice(text: String) = local.update { it.copy(notice = text) }
+    fun showNotice(text: UiText) = local.update { it.copy(notice = text) }
 
     /** Blocking cancels the exchange on the server: reload it and let the other side's app know (no notification). */
     fun onBlocked() {
@@ -220,7 +223,7 @@ class ChatViewModel @Inject constructor(
     fun rate(score: Int, comment: String?) = launchCatching {
         val exchange = state.value.exchange ?: return@launchCatching
         users.rate(exchange.counterpartOf(local.value.myUid).uid, score, comment)
-        local.update { it.copy(rated = true, notice = "¡Gracias por tu valoración!") }
+        local.update { it.copy(rated = true, notice = uiText(R.string.chat_thanks_rating)) }
     }
 
     private fun launchCatching(block: suspend () -> Unit) {

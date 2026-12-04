@@ -72,6 +72,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.uiText
+import com.bookintok.app.ui.common.asString
+import com.bookintok.app.ui.common.catalogLabel
 
 data class BookForm(
     val title: String = "",
@@ -110,7 +116,7 @@ data class BookEditorUiState(
     val hadPhoto: Boolean = false,
     val isEdit: Boolean = false,
     val saving: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val savedId: Long? = null,
 )
 
@@ -151,7 +157,7 @@ class BookEditorViewModel @Inject constructor(
     fun save() {
         val current = _state.value
         if (!current.form.isValid) {
-            _state.update { it.copy(error = "Título, autor, categoría e idioma son obligatorios") }
+            _state.update { it.copy(error = uiText(R.string.editor_missing_fields)) }
             return
         }
         _state.update { it.copy(saving = true, error = null) }
@@ -186,15 +192,15 @@ fun BookEditorScreen(onClose: () -> Unit, onSaved: (Long) -> Unit, viewModel: Bo
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (state.isEdit) "Editar libro" else "Publicar libro") },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Cerrar") } },
+                title = { Text(stringResource(if (state.isEdit) R.string.editor_title_edit else R.string.editor_title_new)) },
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
         bottomBar = {
             BottomActionBar {
                 PrimaryButton(
-                    if (state.isEdit) "Guardar cambios" else "Publicar",
+                    stringResource(if (state.isEdit) R.string.editor_save else R.string.editor_publish),
                     onClick = viewModel::save,
                     loading = state.saving,
                     modifier = Modifier.fillMaxWidth(),
@@ -209,45 +215,47 @@ fun BookEditorScreen(onClose: () -> Unit, onSaved: (Long) -> Unit, viewModel: Bo
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             PhotoSlot(state.photo, onPick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Foto de la portada", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.editor_photo_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Una foto real del libro ayuda a que te lo pidan. Quitamos los datos de ubicación de la imagen.",
+                    stringResource(R.string.editor_photo_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (state.photo != PhotoState.None) GhostButton("Quitar foto", viewModel::removePhoto)
+                if (state.photo != PhotoState.None) GhostButton(stringResource(R.string.editor_remove_photo), viewModel::removePhoto)
             }
         }
 
-        FormField("Título", form.title, { v -> viewModel.update { it.copy(title = v) } }, placeholder = "Dune")
-        FormField("Autor", form.author, { v -> viewModel.update { it.copy(author = v) } }, placeholder = "Frank Herbert")
+        FormField(stringResource(R.string.editor_book_title), form.title, { v -> viewModel.update { it.copy(title = v) } }, placeholder = "Dune")
+        FormField(stringResource(R.string.editor_author), form.author, { v -> viewModel.update { it.copy(author = v) } }, placeholder = "Frank Herbert")
         SelectField(
-            label = "Categoría",
+            label = stringResource(R.string.book_category),
             value = form.category,
             options = BookCatalog.CATEGORIES,
             onValueChange = { v -> viewModel.update { it.copy(category = v) } },
-            placeholder = "Elige una categoría",
+            placeholder = stringResource(R.string.editor_choose_category),
             otherOption = BookCatalog.OTHER,
+            optionLabel = { catalogLabel(it) },
         )
         SelectField(
-            label = "Idioma",
+            label = stringResource(R.string.book_language),
             value = form.language,
             options = BookCatalog.LANGUAGES,
             onValueChange = { v -> viewModel.update { it.copy(language = v) } },
+            optionLabel = { catalogLabel(it) },
         )
         FormField(
-            "Descripción (opcional)",
+            stringResource(R.string.editor_description),
             form.description,
             { v -> viewModel.update { it.copy(description = v) } },
-            placeholder = "Edición, estado, si tiene anotaciones…",
+            placeholder = stringResource(R.string.editor_description_placeholder),
             singleLine = false,
             minLines = 3,
         )
 
-        ChoiceGroup("Estado", BookCondition.entries, form.condition, { it.label }) { c -> viewModel.update { it.copy(condition = c) } }
-        ChoiceGroup("Cubierta", CoverType.entries, form.coverType, { it.label }) { c -> viewModel.update { it.copy(coverType = c) } }
+        ChoiceGroup(stringResource(R.string.book_condition), BookCondition.entries, form.condition, { it.label }) { c -> viewModel.update { it.copy(condition = c) } }
+        ChoiceGroup(stringResource(R.string.book_cover), CoverType.entries, form.coverType, { it.label }) { c -> viewModel.update { it.copy(coverType = c) } }
 
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        state.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
     }
 }
@@ -270,11 +278,11 @@ private fun PhotoSlot(photo: PhotoState, onPick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         if (model != null) {
-            AsyncImage(model, contentDescription = "Foto del libro", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            AsyncImage(model, contentDescription = stringResource(R.string.editor_photo_description), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.AddAPhoto, contentDescription = null, modifier = Modifier.size(28.dp))
-                Text("Añadir foto", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.editor_add_photo), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
             }
         }
     }
@@ -282,7 +290,7 @@ private fun PhotoSlot(photo: PhotoState, onPick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> ChoiceGroup(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+private fun <T> ChoiceGroup(title: String, options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

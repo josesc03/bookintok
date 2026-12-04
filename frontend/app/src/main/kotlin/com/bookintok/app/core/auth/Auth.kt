@@ -84,7 +84,7 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun signUp(email: String, password: String) {
         val result = requireAuth().createUserWithEmailAndPassword(email, password).await()
-        requireAuth().setLanguageCode("es")
+        requireAuth().useAppLanguage() // the verification email comes in the app's language
         result.user?.sendEmailVerification()?.await()
     }
 
@@ -94,7 +94,7 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun sendVerificationEmail() {
         val user = auth?.currentUser ?: throw NotSignedInException()
-        requireAuth().setLanguageCode("es")
+        requireAuth().useAppLanguage()
         user.sendEmailVerification().await()
     }
 

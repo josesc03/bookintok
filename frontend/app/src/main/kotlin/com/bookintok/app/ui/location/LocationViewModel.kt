@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.uiText
 
 enum class LocationMode { CHOOSE, PROVINCE, MAP }
 
@@ -25,7 +28,7 @@ data class LocationUiState(
     /** Point picked on the map. */
     val mapPoint: Pair<Double, Double>? = null,
     val saving: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val saved: Boolean = false,
 )
 
@@ -70,7 +73,7 @@ class LocationViewModel @Inject constructor(
     fun saveDeviceLocation(latitude: Double, longitude: Double) = save(latitude, longitude) { placeNamer.nameOf(latitude, longitude) }
 
     fun deviceLocationUnavailable() = _state.update {
-        it.copy(error = "No hemos podido obtener tu ubicación. Prueba a elegir tu provincia o un punto en el mapa.")
+        it.copy(error = uiText(R.string.location_gps_error))
     }
 
     private fun save(latitude: Double, longitude: Double, label: suspend () -> String) {

@@ -27,8 +27,8 @@ class NotificationPreferencesTest {
     }
 
     @Test
-    fun `legal documents always name a contact`() {
-        listOf(LegalTexts.privacy, LegalTexts.terms).forEach { document ->
+    fun `legal documents always name a contact, in both languages`() {
+        listOf("es", "en").flatMap { listOf(LegalTexts.privacy(it), LegalTexts.terms(it)) }.forEach { document ->
             assertTrue(document.sections.any { section -> section.paragraphs.any { LegalTexts.email in it } })
         }
     }

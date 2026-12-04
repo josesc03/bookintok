@@ -126,13 +126,7 @@ data class ExchangeDto(
 data class ExchangeRequestDto(val exchange: ExchangeDto, val created: Boolean)
 
 @Serializable
-enum class ReportReason(val label: String) {
-    SPAM("Spam o publicidad"),
-    SCAM("Estafa o pide dinero"),
-    HARASSMENT("Acoso o insultos"),
-    INAPPROPRIATE("Contenido inapropiado"),
-    OTHER("Otro motivo"),
-}
+enum class ReportReason { SPAM, SCAM, HARASSMENT, INAPPROPRIATE, OTHER }
 
 @Serializable
 data class ReportRequest(val reason: ReportReason, val comment: String? = null, val exchangeId: Long? = null)

@@ -43,6 +43,8 @@ backend on your own machine (see [Running it](#running-it)); there is no public 
   everything in PostgreSQL, MongoDB and Firebase. [Privacy policy](docs/privacy-policy.md) ·
   [Terms of use](docs/terms-of-use.md).
 - **Polish**: light and dark themes, adaptive and themed icon, Android 12 splash screen.
+- **Spanish and English**: the app follows the phone's language, and on Android 13+ it can have its own
+  language in the system settings. Push notifications are written by the app, so they follow it too.
 
 ## Architecture
 
@@ -184,6 +186,7 @@ Errors follow [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 - [x] One chat per book, read-only cancelled chats and requests to resume
 - [x] Report and block users, account deletion, privacy policy and terms
 - [x] Dark theme, adaptive icon and splash screen
+- [x] English translation
 - [x] Whole project (APK included) built with Docker Compose
 - [ ] Profile photos
 - [ ] Chat broadcast across several instances (Redis pub/sub or MongoDB change streams)

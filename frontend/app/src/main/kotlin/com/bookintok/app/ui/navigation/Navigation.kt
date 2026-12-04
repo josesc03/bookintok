@@ -74,6 +74,10 @@ import com.bookintok.app.ui.profile.UserProfileScreen
 import com.bookintok.app.ui.theme.BookintokColors
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import androidx.annotation.StringRes
+import com.bookintok.app.ui.common.currentLanguage
 
 // Type-safe routes
 
@@ -120,12 +124,12 @@ data class LegalRoute(val document: String)
 @Serializable
 data class UserProfileRoute(val uid: String)
 
-private data class Tab(val route: Any, val routeClass: KClass<*>, val label: String, val selectedIcon: ImageVector, val icon: ImageVector)
+private data class Tab(val route: Any, val routeClass: KClass<*>, @StringRes val label: Int, val selectedIcon: ImageVector, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab(ExploreRoute, ExploreRoute::class, "Explorar", Icons.Filled.Explore, Icons.Outlined.Explore),
-    Tab(ExchangesRoute, ExchangesRoute::class, "Chats", Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
-    Tab(ProfileRoute, ProfileRoute::class, "Perfil", Icons.Filled.Person, Icons.Outlined.Person),
+    Tab(ExploreRoute, ExploreRoute::class, R.string.tab_explore, Icons.Filled.Explore, Icons.Outlined.Explore),
+    Tab(ExchangesRoute, ExchangesRoute::class, R.string.tab_chats, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
+    Tab(ProfileRoute, ProfileRoute::class, R.string.tab_profile, Icons.Filled.Person, Icons.Outlined.Person),
 )
 
 private const val DURATION = 320
@@ -217,7 +221,7 @@ fun BookintokNavHost(
                                     Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null)
                                 }
                             },
-                            label = { Text(tab.label, style = MaterialTheme.typography.labelMedium) },
+                            label = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = BookintokColors.Ink,
                                 indicatorColor = MaterialTheme.colorScheme.primary,
@@ -258,7 +262,7 @@ fun BookintokNavHost(
                     screen<SettingsRoute> { SettingsScreen(nav) }
                     screen<BlockedUsersRoute> { BlockedUsersScreen(nav) }
                     screen<LicensesRoute> { LicensesScreen(nav) }
-                    screen<LegalRoute> { entry -> LegalScreen(nav, LegalTexts.byKey(entry.toRoute<LegalRoute>().document)) }
+                    screen<LegalRoute> { entry -> LegalScreen(nav, LegalTexts.byKey(entry.toRoute<LegalRoute>().document, currentLanguage())) }
                     screen<LocationRoute> {
                         LocationScreen(onDone = { navController.popBackStack() }, onBack = { navController.navigateUp() })
                     }

@@ -94,6 +94,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.asString
+import com.bookintok.app.ui.common.catalogLabel
 
 /** Chat to open after asking for the book; [created] is false when it already existed. */
 data class OpenChat(val exchangeId: Long, val created: Boolean)
@@ -103,7 +108,7 @@ data class BookDetailUiState(
     val isMine: Boolean = false,
     val loading: Boolean = true,
     val working: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     /** Set when an exchange was created (or already existed): the screen opens its chat. */
     val openChat: OpenChat? = null,
     val deleted: Boolean = false,
@@ -189,14 +194,14 @@ fun BookDetailScreen(nav: AppNavigator, viewModel: BookDetailViewModel = hiltVie
         topBar = {
             TopAppBar(
                 title = {},
-                navigationIcon = { IconButton(onClick = nav.back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás") } },
+                navigationIcon = { IconButton(onClick = nav.back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) } },
                 actions = {
                     if (editable) {
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Más opciones") }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Editar") },
+                                    text = { Text(stringResource(R.string.action_edit)) },
                                     leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                                     onClick = {
                                         menu = false
@@ -204,7 +209,7 @@ fun BookDetailScreen(nav: AppNavigator, viewModel: BookDetailViewModel = hiltVie
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Eliminar", color = MaterialTheme.colorScheme.error) },
+                                    text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
                                     leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                     onClick = {
                                         menu = false
@@ -222,7 +227,7 @@ fun BookDetailScreen(nav: AppNavigator, viewModel: BookDetailViewModel = hiltVie
             if (book != null && !state.isMine && book.status != BookStatus.EXCHANGED) {
                 BottomActionBar {
                     PrimaryButton(
-                        "Lo quiero: abrir chat",
+                        stringResource(R.string.book_want_it),
                         onClick = viewModel::requestExchange,
                         loading = state.working,
                         icon = Icons.AutoMirrored.Filled.Chat,
@@ -245,9 +250,9 @@ fun BookDetailScreen(nav: AppNavigator, viewModel: BookDetailViewModel = hiltVie
                 0 -> LoadingBox()
                 1 -> EmptyState(
                     Icons.Default.ErrorOutline,
-                    "No hemos podido abrir el libro",
-                    state.error ?: "Puede que ya no exista.",
-                    actionLabel = "Reintentar",
+                    stringResource(R.string.book_load_error),
+                    state.error?.asString() ?: stringResource(R.string.book_may_not_exist),
+                    actionLabel = stringResource(R.string.action_retry),
                     onAction = viewModel::load,
                 )
                 else -> BookDetailContent(book!!, state, padding.calculateBottomPadding(), onOwnerClick = {
@@ -260,15 +265,15 @@ fun BookDetailScreen(nav: AppNavigator, viewModel: BookDetailViewModel = hiltVie
     if (confirmDelete && book != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("¿Eliminar este libro?") },
-            text = { Text("Se borrará \"${book.title}\" y sus solicitudes abiertas. No se puede deshacer.") },
+            title = { Text(stringResource(R.string.book_delete_title)) },
+            text = { Text(stringResource(R.string.book_delete_body, book.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     viewModel.delete()
-                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar", color = MaterialTheme.colorScheme.onSurface) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurface) } },
         )
     }
 }
@@ -284,22 +289,22 @@ private fun BookDetailContent(book: BookDto, state: BookDetailUiState, bottomPad
                 Text(book.author, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (book.status == BookStatus.EXCHANGED) Badge("Intercambiado", style = BadgeStyle.Strong)
+                if (book.status == BookStatus.EXCHANGED) Badge(stringResource(R.string.book_exchanged), style = BadgeStyle.Strong)
                 Badge(book.condition.label, style = BadgeStyle.Brand)
                 Badge(book.coverType.label)
-                Badge(book.language)
-                Badge(book.mainCategory)
-                book.secondaryCategory?.let { Badge(it) }
+                Badge(catalogLabel(book.language))
+                Badge(catalogLabel(book.mainCategory))
+                book.secondaryCategory?.let { Badge(catalogLabel(it)) }
             }
             book.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            state.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
         OwnerRow(book, state.isMine, onOwnerClick)
         HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
         if (book.status == BookStatus.EXCHANGED) {
             Text(
-                if (state.isMine) "Ya intercambiaste este libro." else "Este libro ya se ha intercambiado y no está disponible.",
+                stringResource(if (state.isMine) R.string.book_exchanged_mine else R.string.book_exchanged_other),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(20.dp),
@@ -345,8 +350,8 @@ private fun OwnerRow(book: BookDto, isMine: Boolean, onClick: () -> Unit) {
     ) {
         Avatar(book.owner.nickname)
         Column(Modifier.weight(1f)) {
-            Text(if (isMine) "Lo ofreces tú" else "@${book.owner.nickname}", style = MaterialTheme.typography.titleMedium)
-            val place = listOfNotNull(book.owner.locationLabel, book.distanceKm?.takeIf { !isMine }?.let { "a unos $it km de ti" })
+            Text(if (isMine) stringResource(R.string.book_offered_by_you) else "@${book.owner.nickname}", style = MaterialTheme.typography.titleMedium)
+            val place = listOfNotNull(book.owner.locationLabel, book.distanceKm?.takeIf { !isMine }?.let { stringResource(R.string.book_distance_from_you, it) })
             if (place.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -354,6 +359,6 @@ private fun OwnerRow(book: BookDto, isMine: Boolean, onClick: () -> Unit) {
                 }
             }
         }
-        if (!isMine) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Ver perfil")
+        if (!isMine) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.book_see_profile))
     }
 }

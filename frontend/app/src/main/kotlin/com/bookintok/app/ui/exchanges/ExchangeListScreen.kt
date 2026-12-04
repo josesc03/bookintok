@@ -78,6 +78,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import androidx.annotation.StringRes
 
 data class ConversationItem(
     val exchange: Exchange,
@@ -89,11 +92,11 @@ data class ConversationItem(
 )
 
 /** The tabs of the chat list. */
-enum class ChatTab(val title: String, val empty: String) {
-    OPEN("En curso", "Cuando pidas un libro o alguien pida uno tuyo, el chat aparecerá aquí."),
-    COMPLETED("Completados", "Aquí verás los intercambios que hayáis confirmado los dos."),
-    CANCELLED("Cancelados", "Los intercambios cancelados aparecerán aquí."),
-    ARCHIVED("Archivados", "Desliza un chat hacia un lado para archivarlo."),
+enum class ChatTab(@StringRes val title: Int, @StringRes val empty: Int) {
+    OPEN(R.string.chats_tab_open, R.string.chats_empty_open),
+    COMPLETED(R.string.chats_tab_completed, R.string.chats_empty_completed),
+    CANCELLED(R.string.chats_tab_cancelled, R.string.chats_empty_cancelled),
+    ARCHIVED(R.string.chats_tab_archived, R.string.chats_empty_archived),
     ;
 
     fun matches(exchange: Exchange) = when (this) {
@@ -185,7 +188,7 @@ fun ExchangeListScreen(nav: AppNavigator, viewModel: ExchangeListViewModel = hil
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Chats", style = MaterialTheme.typography.headlineMedium) },
+                    title = { Text(stringResource(R.string.tab_chats), style = MaterialTheme.typography.headlineMedium) },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 )
                 PrimaryScrollableTabRow(
@@ -210,7 +213,7 @@ fun ExchangeListScreen(nav: AppNavigator, viewModel: ExchangeListViewModel = hil
                             text = {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
-                                        if (count > 0 && tab != ChatTab.ARCHIVED) "${tab.title} ($count)" else tab.title,
+                                        if (count > 0 && tab != ChatTab.ARCHIVED) stringResource(R.string.chats_tab_count, stringResource(tab.title), count) else stringResource(tab.title),
                                         fontWeight = if (pager.currentPage == index) FontWeight.SemiBold else FontWeight.Normal,
                                     )
                                     if (unreadInTab > 0) UnreadDot()
@@ -226,14 +229,14 @@ fun ExchangeListScreen(nav: AppNavigator, viewModel: ExchangeListViewModel = hil
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             AnimatedVisibility(state.offline, enter = expandVertically(), exit = shrinkVertically()) {
-                InfoBanner("Sin conexión: mostrando tus conversaciones guardadas")
+                InfoBanner(stringResource(R.string.chats_offline))
             }
             PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh) {
                 HorizontalPager(pager, modifier = Modifier.fillMaxSize()) { page ->
                     val tab = tabs[page]
                     val items = state.itemsFor(tab)
                     if (items.isEmpty() && !state.refreshing) {
-                        EmptyState(Icons.AutoMirrored.Filled.Chat, "Nada por aquí", tab.empty)
+                        EmptyState(Icons.AutoMirrored.Filled.Chat, stringResource(R.string.chats_empty), stringResource(tab.empty))
                     } else {
                         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                             items(items, key = { it.exchange.id }) { item ->
@@ -273,7 +276,7 @@ private fun SwipeToArchive(archived: Boolean, onSwiped: () -> Unit, modifier: Mo
                 horizontalArrangement = if (dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd) Arrangement.Start else Arrangement.End,
             ) {
                 Icon(if (archived) Icons.Default.Unarchive else Icons.Default.Archive, contentDescription = null)
-                Text(if (archived) "  Desarchivar" else "  Archivar", style = MaterialTheme.typography.labelLarge)
+                Text("  " + stringResource(if (archived) R.string.chats_unarchive else R.string.chats_archive), style = MaterialTheme.typography.labelLarge)
             }
         },
     ) { content() }
@@ -340,7 +343,7 @@ private fun ConversationRow(item: ConversationItem, onClick: () -> Unit) {
                 Text(item.exchange.bookTitle, style = MaterialTheme.typography.labelMedium, color = BookintokColors.Accent, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        item.lastMessage ?: "Todavía no hay mensajes",
+                        item.lastMessage ?: stringResource(R.string.chats_no_messages),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = if (hasUnread) FontWeight.SemiBold else null,
                         maxLines = 1,

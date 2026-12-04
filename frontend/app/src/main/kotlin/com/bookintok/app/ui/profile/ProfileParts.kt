@@ -47,7 +47,9 @@ import com.bookintok.app.ui.components.Avatar
 import com.bookintok.app.ui.components.EmptyState
 import com.bookintok.app.ui.components.StarRow
 import com.bookintok.app.ui.theme.BookintokColors
-import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import androidx.compose.ui.res.pluralStringResource
 
 /** Profile header shared by the user's own profile and other people's. */
 @Composable
@@ -68,11 +70,11 @@ fun ProfileHeader(
                     if (rating.count > 0 && rating.average != null) {
                         StarRow(rating.average)
                         Text(
-                            "${String.format(Locale.forLanguageTag("es"), "%.1f", rating.average)} · ${rating.count} valoraci${if (rating.count == 1L) "ón" else "ones"}",
+                            pluralStringResource(R.plurals.profile_rating_summary, rating.count.toInt(), rating.average, rating.count.toInt()),
                             style = MaterialTheme.typography.labelMedium,
                         )
                     } else {
-                        Text("Sin valoraciones todavía", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.profile_no_ratings_yet), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -80,7 +82,7 @@ fun ProfileHeader(
         if (locationLabel != null || trailing != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(18.dp), tint = BookintokColors.Accent)
-                Text(locationLabel ?: "Ubicación sin nombre", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(locationLabel ?: stringResource(R.string.profile_unnamed_location), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 trailing?.invoke()
             }
         }
@@ -128,7 +130,7 @@ fun ProfileContent(
                 },
                 divider = { HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)) },
             ) {
-                listOf("Libros (${books.size})", "Valoraciones (${ratings.size})").forEachIndexed { index, title ->
+                listOf(stringResource(R.string.profile_tab_books, books.size), stringResource(R.string.profile_tab_ratings, ratings.size)).forEachIndexed { index, title ->
                     Tab(
                         selected = tab == index,
                         onClick = { tab = index },
@@ -141,7 +143,7 @@ fun ProfileContent(
         }
         if (tab == 0) {
             if (books.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "no-books") { EmptyState(Icons.Default.AutoStories, "Sin libros", booksEmpty) }
+                item(span = { GridItemSpan(maxLineSpan) }, key = "no-books") { EmptyState(Icons.Default.AutoStories, stringResource(R.string.profile_no_books), booksEmpty) }
             }
             items(books, key = { "book-${it.id}" }) { book ->
                 BookTile(book, onClick = { onBookClick(book.id) }, showPlace = false, modifier = Modifier.animateItem())
@@ -149,7 +151,7 @@ fun ProfileContent(
         } else {
             if (ratings.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "no-ratings") {
-                    EmptyState(Icons.Default.StarBorder, "Sin valoraciones", "Las valoraciones llegan después de completar un intercambio.")
+                    EmptyState(Icons.Default.StarBorder, stringResource(R.string.profile_no_ratings), stringResource(R.string.profile_no_ratings_body))
                 }
             }
             items(ratings, key = { "rating-${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { RatingRow(it, Modifier.animateItem()) }

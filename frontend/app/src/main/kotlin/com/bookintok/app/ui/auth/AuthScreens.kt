@@ -63,6 +63,10 @@ import com.bookintok.app.ui.components.FormField
 import com.bookintok.app.ui.components.GhostButton
 import com.bookintok.app.ui.components.PrimaryButton
 import com.bookintok.app.ui.components.SecondaryButton
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.asString
+import com.bookintok.app.ui.common.currentLanguage
 
 @Composable
 fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
@@ -71,43 +75,43 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
     FormColumn {
         Logo()
         Text(
-            if (state.isSignUp) "Crea tu cuenta" else "Hola de nuevo",
+            stringResource(if (state.isSignUp) R.string.login_title_sign_up else R.string.login_title_sign_in),
             style = MaterialTheme.typography.headlineLarge,
         )
         Text(
-            if (state.isSignUp) "Empieza a intercambiar libros con gente cerca de ti." else "Entra para ver los libros que tienes cerca.",
+            stringResource(if (state.isSignUp) R.string.login_subtitle_sign_up else R.string.login_subtitle_sign_in),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         SecondaryButton(
-            "Continuar con Google",
+            stringResource(R.string.login_google),
             onClick = { viewModel.signInWithGoogle { requestGoogleIdToken(context, BuildConfig.GOOGLE_WEB_CLIENT_ID) } },
             enabled = !state.loading,
             modifier = Modifier.fillMaxWidth(),
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HorizontalDivider(Modifier.weight(1f))
-            Text("o con tu email", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.login_or_email), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider(Modifier.weight(1f))
         }
-        FormField("Email", state.email, viewModel::onEmail, placeholder = "tu@email.com", keyboardType = KeyboardType.Email)
+        FormField(stringResource(R.string.login_email), state.email, viewModel::onEmail, placeholder = stringResource(R.string.login_email_placeholder), keyboardType = KeyboardType.Email)
         FormField(
-            "Contraseña",
+            stringResource(R.string.login_password),
             state.password,
             viewModel::onPassword,
-            placeholder = "Al menos 6 caracteres",
+            placeholder = stringResource(R.string.login_password_placeholder),
             keyboardType = KeyboardType.Password,
             visualTransformation = PasswordVisualTransformation(),
         )
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        state.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         PrimaryButton(
-            if (state.isSignUp) "Crear cuenta" else "Entrar",
+            stringResource(if (state.isSignUp) R.string.login_create_account else R.string.login_sign_in),
             onClick = viewModel::submit,
             loading = state.loading,
             modifier = Modifier.fillMaxWidth(),
         )
         GhostButton(
-            if (state.isSignUp) "Ya tengo cuenta" else "¿No tienes cuenta? Regístrate",
+            stringResource(if (state.isSignUp) R.string.login_have_account else R.string.login_no_account),
             onClick = viewModel::toggleMode,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
@@ -120,12 +124,19 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
 private fun LegalConsent() {
     var shown by remember { mutableStateOf<LegalDocument?>(null) }
     val link = SpanStyle(color = BookintokColors.Accent, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+    val language = currentLanguage()
+    val terms = LegalTexts.terms(language)
+    val privacy = LegalTexts.privacy(language)
+    // The sentence has two links, so it is split around them: "%1$s" and "%2$s" mark where they go
+    val sentence = stringResource(R.string.login_legal_consent)
     val text = buildAnnotatedString {
-        append("Al continuar aceptas los ")
-        withLink(LinkAnnotation.Clickable("terms", TextLinkStyles(link)) { shown = LegalTexts.terms }) { append("Términos de uso") }
-        append(" y la ")
-        withLink(LinkAnnotation.Clickable("privacy", TextLinkStyles(link)) { shown = LegalTexts.privacy }) { append("Política de privacidad") }
-        append(".")
+        val (beforeTerms, rest) = sentence.split("%1\$s", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+        val (between, afterPrivacy) = rest.split("%2\$s", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+        append(beforeTerms)
+        withLink(LinkAnnotation.Clickable("terms", TextLinkStyles(link)) { shown = terms }) { append(stringResource(R.string.legal_terms_link)) }
+        append(between)
+        withLink(LinkAnnotation.Clickable("privacy", TextLinkStyles(link)) { shown = privacy }) { append(stringResource(R.string.legal_privacy_link)) }
+        append(afterPrivacy)
     }
     Text(
         text,
@@ -139,7 +150,7 @@ private fun LegalConsent() {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { shown = null }) { Icon(Icons.Default.Close, contentDescription = "Cerrar") }
+                        IconButton(onClick = { shown = null }) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close)) }
                         Text(document.title, style = MaterialTheme.typography.titleLarge)
                     }
                     LegalDocumentContent(document)
@@ -158,16 +169,16 @@ fun VerifyEmailScreen(email: String?, onVerified: () -> Unit, viewModel: VerifyE
             Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Default.MarkEmailUnread, contentDescription = null, modifier = Modifier.size(36.dp)) }
-        Text("Revisa tu correo", style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.verify_title), style = MaterialTheme.typography.headlineLarge)
         Text(
-            "Te hemos enviado un enlace a ${email ?: "tu correo"}. Ábrelo para activar tu cuenta y vuelve aquí.",
+            stringResource(R.string.verify_body, email ?: stringResource(R.string.verify_your_email)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        state.message?.let { Notice(it) }
-        PrimaryButton("Ya lo he verificado", onClick = viewModel::check, loading = state.working, modifier = Modifier.fillMaxWidth())
-        SecondaryButton("Reenviar el correo", onClick = viewModel::resend, enabled = !state.working, modifier = Modifier.fillMaxWidth())
-        GhostButton("Usar otra cuenta", onClick = viewModel::signOut, enabled = !state.working, modifier = Modifier.align(Alignment.CenterHorizontally))
+        state.message?.let { Notice(it.asString()) }
+        PrimaryButton(stringResource(R.string.verify_done), onClick = viewModel::check, loading = state.working, modifier = Modifier.fillMaxWidth())
+        SecondaryButton(stringResource(R.string.verify_resend), onClick = viewModel::resend, enabled = !state.working, modifier = Modifier.fillMaxWidth())
+        GhostButton(stringResource(R.string.verify_other_account), onClick = viewModel::signOut, enabled = !state.working, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
@@ -176,21 +187,21 @@ fun ProfileSetupScreen(onCreated: () -> Unit, viewModel: ProfileSetupViewModel =
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onCreated() }
     FormColumn {
-        Text("Crea tu perfil", style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.profile_setup_title), style = MaterialTheme.typography.headlineLarge)
         Text(
-            "Así te verán los demás cuando intercambies libros.",
+            stringResource(R.string.profile_setup_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FormField(
-            "Nombre de usuario",
+            stringResource(R.string.profile_setup_nickname),
             state.nickname,
             viewModel::onNickname,
-            placeholder = "por ejemplo, ana_lee",
-            error = state.error,
+            placeholder = stringResource(R.string.profile_setup_nickname_placeholder),
+            error = state.error?.asString(),
         )
-        FormField("Nombre (opcional)", state.displayName, viewModel::onDisplayName, placeholder = "Cómo quieres que te llamen")
-        PrimaryButton("Continuar", onClick = viewModel::submit, loading = state.loading, modifier = Modifier.fillMaxWidth())
+        FormField(stringResource(R.string.profile_setup_name), state.displayName, viewModel::onDisplayName, placeholder = stringResource(R.string.profile_setup_name_placeholder))
+        PrimaryButton(stringResource(R.string.action_continue), onClick = viewModel::submit, loading = state.loading, modifier = Modifier.fillMaxWidth())
     }
 }
 

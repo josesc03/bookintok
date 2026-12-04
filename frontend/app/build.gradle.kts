@@ -55,6 +55,12 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // Lists the app's languages (values = Spanish, values-en = English) so Android 13+ offers
+        // a per-app language in the system settings. The default language is in res/resources.properties.
+        generateLocaleConfig = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

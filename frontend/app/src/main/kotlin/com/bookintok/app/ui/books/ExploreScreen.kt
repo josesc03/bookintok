@@ -90,6 +90,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.bookintok.app.ui.components.Badge as BookBadge
+import androidx.compose.ui.res.stringResource
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.UiText
+import com.bookintok.app.ui.common.asString
+import com.bookintok.app.ui.common.catalogLabel
 
 data class BookListUiState(
     val search: BookSearch = BookSearch(maxDistanceKm = DistanceSteps.DEFAULT_KM),
@@ -97,7 +102,7 @@ data class BookListUiState(
     val page: Int = 0,
     val hasMore: Boolean = false,
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 @HiltViewModel
@@ -166,7 +171,7 @@ fun ExploreScreen(nav: AppNavigator, viewModel: BookListViewModel = hiltViewMode
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Explorar", style = MaterialTheme.typography.headlineMedium) },
+                title = { Text(stringResource(R.string.tab_explore), style = MaterialTheme.typography.headlineMedium) },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
@@ -179,7 +184,7 @@ fun ExploreScreen(nav: AppNavigator, viewModel: BookListViewModel = hiltViewMode
                 onClick = nav.newBook,
                 expanded = fabExpanded,
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Publicar libro", style = MaterialTheme.typography.labelLarge) },
+                text = { Text(stringResource(R.string.editor_title_new), style = MaterialTheme.typography.labelLarge) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             )
@@ -198,14 +203,14 @@ fun ExploreScreen(nav: AppNavigator, viewModel: BookListViewModel = hiltViewMode
             }
             when {
                 state.error != null && state.books.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }, key = "error") {
-                    EmptyState(Icons.Default.WifiOff, "No hemos podido cargar los libros", state.error!!, actionLabel = "Reintentar", onAction = viewModel::search)
+                    EmptyState(Icons.Default.WifiOff, stringResource(R.string.explore_load_error), state.error!!.asString(), actionLabel = stringResource(R.string.action_retry), onAction = viewModel::search)
                 }
                 !state.loading && state.books.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
                     EmptyState(
                         Icons.Default.SearchOff,
-                        "No hay libros por aquí",
-                        "Prueba a ampliar la distancia o a quitar algún filtro.",
-                        actionLabel = "Ver filtros",
+                        stringResource(R.string.explore_empty),
+                        stringResource(R.string.explore_empty_body),
+                        actionLabel = stringResource(R.string.explore_see_filters),
                         onAction = { showFilters = true },
                     )
                 }
@@ -217,7 +222,7 @@ fun ExploreScreen(nav: AppNavigator, viewModel: BookListViewModel = hiltViewMode
                         Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                             when {
                                 state.loading -> CircularProgressIndicator(Modifier.size(28.dp), color = BookintokColors.Accent)
-                                state.hasMore -> GhostButton("Ver más libros", viewModel::loadMore)
+                                state.hasMore -> GhostButton(stringResource(R.string.explore_load_more), viewModel::loadMore)
                             }
                         }
                     }
@@ -245,11 +250,11 @@ private fun SearchBar(search: BookSearch, viewModel: BookListViewModel, onOpenFi
             OutlinedTextField(
                 value = search.query.orEmpty(),
                 onValueChange = viewModel::onQuery,
-                placeholder = { Text("Título o autor") },
+                placeholder = { Text(stringResource(R.string.explore_search_placeholder)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (!search.query.isNullOrEmpty()) {
-                        IconButton(onClick = viewModel::clearQuery) { Icon(Icons.Default.Close, contentDescription = "Borrar búsqueda") }
+                        IconButton(onClick = viewModel::clearQuery) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.explore_clear_search)) }
                     }
                 },
                 singleLine = true,
@@ -267,7 +272,7 @@ private fun SearchBar(search: BookSearch, viewModel: BookListViewModel, onOpenFi
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ),
-                ) { Icon(Icons.Default.Tune, contentDescription = "Filtros") }
+                ) { Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.filters_title)) }
             }
         }
         ActiveFilters(search, viewModel, onOpenFilters)
@@ -278,9 +283,9 @@ private fun SearchBar(search: BookSearch, viewModel: BookListViewModel, onOpenFi
 @Composable
 private fun ActiveFilters(search: BookSearch, viewModel: BookListViewModel, onOpenFilters: () -> Unit) {
     val chips = buildList<Pair<String, BookSearch?>> {
-        add("Hasta ${search.maxDistanceKm ?: DistanceSteps.DEFAULT_KM} km" to null)
-        search.category?.let { add(it to search.copy(category = null)) }
-        search.languages.forEach { add(it to search.copy(languages = search.languages - it)) }
+        add(stringResource(R.string.filters_up_to_km, search.maxDistanceKm ?: DistanceSteps.DEFAULT_KM) to null)
+        search.category?.let { add(catalogLabel(it) to search.copy(category = null)) }
+        search.languages.forEach { add(catalogLabel(it) to search.copy(languages = search.languages - it)) }
         search.conditions.forEach { add(it.label to search.copy(conditions = search.conditions - it)) }
         search.coverTypes.forEach { add(it.label to search.copy(coverTypes = search.coverTypes - it)) }
     }
@@ -291,7 +296,7 @@ private fun ActiveFilters(search: BookSearch, viewModel: BookListViewModel, onOp
                 onClick = { if (without == null) onOpenFilters() else viewModel.applyFilters(without) },
                 label = { Text(text) },
                 leadingIcon = if (without == null) ({ Icon(Icons.Default.Place, contentDescription = null, Modifier.size(16.dp)) }) else null,
-                trailingIcon = if (without != null) ({ Icon(Icons.Default.Close, contentDescription = "Quitar $text", Modifier.size(16.dp)) }) else null,
+                trailingIcon = if (without != null) ({ Icon(Icons.Default.Close, contentDescription = stringResource(R.string.filters_remove, text), Modifier.size(16.dp)) }) else null,
                 shape = MaterialTheme.shapes.small,
                 colors = InputChipDefaults.inputChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -311,14 +316,14 @@ fun BookTile(book: BookDto, onClick: () -> Unit, modifier: Modifier = Modifier, 
         Box {
             BookCover(book.title, book.imageUrl, Modifier.fillMaxWidth().aspectRatio(3f / 4f), sharedKey = coverKey(book.id))
             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (book.status == BookStatus.EXCHANGED) BookBadge("Intercambiado", style = BadgeStyle.Strong)
+                if (book.status == BookStatus.EXCHANGED) BookBadge(stringResource(R.string.book_exchanged), style = BadgeStyle.Strong)
                 BookBadge(book.condition.label)
             }
         }
         Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(book.author, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (showPlace) {
-            val place = listOfNotNull(book.owner.locationLabel, book.distanceKm?.let { "a $it km" }).joinToString(" · ")
+            val place = listOfNotNull(book.owner.locationLabel, book.distanceKm?.let { stringResource(R.string.explore_distance, it) }).joinToString(" · ")
             AnimatedVisibility(place.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

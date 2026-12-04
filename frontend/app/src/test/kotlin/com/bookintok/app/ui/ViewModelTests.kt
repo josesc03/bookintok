@@ -29,6 +29,8 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
+import com.bookintok.app.R
+import com.bookintok.app.ui.common.uiText
 
 class BookListViewModelTest {
     @get:Rule
@@ -95,7 +97,7 @@ class BookListViewModelTest {
     @Test
     fun `network errors are shown as a message`() {
         val viewModel = BookListViewModel(FakeBooks(failing = true))
-        assertEquals("Sin conexión. Comprueba tu red e inténtalo de nuevo", viewModel.state.value.error)
+        assertEquals(uiText(R.string.error_offline), viewModel.state.value.error)
     }
 }
 
