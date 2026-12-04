@@ -8,7 +8,7 @@ logback = "1.6.8"
 mongodb = "5.15.0"
 firebase-admin = "9.12.0"
 testcontainers = "2.0.5"
-mockk = "1.14.12"
+mockk = "1.14.13"
 
 [libraries]
 # API (Spring Boot): versions come from the Spring Boot BOM
