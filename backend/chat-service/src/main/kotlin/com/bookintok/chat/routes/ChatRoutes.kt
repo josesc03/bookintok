@@ -210,9 +210,14 @@ private fun ChatDependencies.notifyInBackground(recipients: Set<String>, data: M
     pushScope.launch { notifier.notify(recipients, data) }
 }
 
-/** Fixed texts per event: the client only says which event happened, never what to display. */
+/**
+ * Fixed texts per event: the client only says which event happened, never what to display.
+ * The event, who caused it and the book also go as data, so the app can write the text in its own
+ * language; the Spanish body stays for versions of the app that do not do that.
+ */
 private fun ChatDependencies.notifyExchangeEvent(exchangeId: Long, uid: String, access: AccessResult.Allowed, event: String) {
-    val who = "@${access.nicknames[uid].orEmpty()}"
+    val nickname = access.nicknames[uid].orEmpty()
+    val who = "@$nickname"
     val book = "«${access.bookTitle}»"
     val body = when (event) {
         "created" -> "$who quiere tu libro $book"
@@ -225,7 +230,15 @@ private fun ChatDependencies.notifyExchangeEvent(exchangeId: Long, uid: String, 
     }
     notifyInBackground(
         access.participants - uid,
-        mapOf("type" to "exchange", "exchangeId" to exchangeId.toString(), "title" to "Bookintok", "body" to body),
+        mapOf(
+            "type" to "exchange",
+            "exchangeId" to exchangeId.toString(),
+            "title" to "Bookintok",
+            "body" to body,
+            "event" to event,
+            "actor" to nickname,
+            "book" to access.bookTitle,
+        ),
     )
 }
 
