@@ -17,12 +17,12 @@ and containers.
 > `docker compose up -d --build`.
 
 <p align="center">
-  <img src="docs/screenshots/tour.gif" width="260" alt="Tour of the app: explore, book, chat, profile and settings">
+  <img src="docs/screenshots/tour.gif" width="260" alt="Tour of the app: explore, book, chat, profile, profile editing and settings">
 </p>
 
-| Explore | Book | Chat | Profile | Settings | Dark mode |
-|---|---|---|---|---|---|
-| <img src="docs/screenshots/explore.png" width="140"> | <img src="docs/screenshots/book.png" width="140"> | <img src="docs/screenshots/chat.png" width="140"> | <img src="docs/screenshots/profile.png" width="140"> | <img src="docs/screenshots/settings.png" width="140"> | <img src="docs/screenshots/chat-dark.png" width="140"> |
+| Explore | Book | Chat | Profile | Edit profile | Settings | Dark mode |
+|---|---|---|---|---|---|---|
+| <img src="docs/screenshots/explore.png" width="140"> | <img src="docs/screenshots/book.png" width="140"> | <img src="docs/screenshots/chat.png" width="140"> | <img src="docs/screenshots/profile.png" width="140"> | <img src="docs/screenshots/edit-profile.png" width="140"> | <img src="docs/screenshots/settings.png" width="140"> | <img src="docs/screenshots/chat-dark.png" width="140"> |
 
 **Try it:** download the APK from [Releases](https://github.com/josesc03/bookintok/releases/latest). It talks to a
 backend on your own machine (see [Running it](#running-it)); there is no public server.
