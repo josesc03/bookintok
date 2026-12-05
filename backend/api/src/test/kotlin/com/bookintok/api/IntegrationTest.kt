@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -67,6 +68,9 @@ abstract class IntegrationTest {
 
     fun putAs(uid: String?, url: String, @Language("JSON") body: String? = null): ResultActionsDsl =
         mockMvc.put(url) { authAs(uid); json(body) }
+
+    fun patchAs(uid: String?, url: String, @Language("JSON") body: String? = null): ResultActionsDsl =
+        mockMvc.patch(url) { authAs(uid); json(body) }
 
     fun deleteAs(uid: String?, url: String): ResultActionsDsl = mockMvc.delete(url) { authAs(uid) }
 

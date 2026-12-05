@@ -22,6 +22,7 @@ data class RatingResponse(
     val comment: String?,
     val raterUid: String,
     val raterNickname: String,
+    val raterImageUrl: String?,
     val createdAt: Instant,
 )
 
@@ -31,5 +32,6 @@ fun Rating.toResponse() = RatingResponse(
     comment = comment,
     raterUid = rater.uid,
     raterNickname = rater.nickname,
+    raterImageUrl = rater.imageUrl(),
     createdAt = createdAt,
 )

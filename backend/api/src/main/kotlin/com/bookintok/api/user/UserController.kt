@@ -2,7 +2,15 @@ package com.bookintok.api.user
 
 import com.bookintok.api.common.email
 import com.bookintok.api.common.uid
+import com.bookintok.api.common.BusinessRuleException
 import jakarta.validation.Valid
+import org.springframework.http.CacheControl
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.RequestPart
+import org.springframework.web.multipart.MultipartFile
+import java.util.concurrent.TimeUnit
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -40,4 +48,21 @@ class UserController(private val userService: UserService) {
 
     @GetMapping("/{uid}")
     fun publicProfile(@PathVariable uid: String) = userService.publicProfile(uid)
+
+    /** Uploads or replaces the profile photo. Accepts JPEG or PNG up to 5 MB; it is cropped to a square. */
+    @PutMapping("/me/image", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    fun uploadImage(@AuthenticationPrincipal jwt: Jwt, @RequestPart("file") file: MultipartFile): MyProfileResponse {
+        if (file.isEmpty) throw BusinessRuleException("The file is empty")
+        return userService.uploadImage(jwt.uid, file.bytes)
+    }
+
+    @DeleteMapping("/me/image")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteImage(@AuthenticationPrincipal jwt: Jwt) = userService.deleteImage(jwt.uid)
+
+    /** Public and cacheable for long, like book photos: the URL changes with every upload. */
+    @GetMapping("/{uid}/image", produces = [MediaType.IMAGE_JPEG_VALUE])
+    fun image(@PathVariable uid: String): ResponseEntity<ByteArray> = ResponseEntity.ok()
+        .cacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic())
+        .body(userService.loadImage(uid))
 }

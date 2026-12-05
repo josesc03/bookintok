@@ -31,8 +31,8 @@ class SecurityConfig {
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 it.requestMatchers("/actuator/health/**", "/docs", "/docs/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                // Book photos are loaded by image libraries without a token (see BookImageController)
-                it.requestMatchers(HttpMethod.GET, "/api/v1/books/*/image").permitAll()
+                // Book and profile photos are loaded by image libraries without a token (see BookImageController)
+                it.requestMatchers(HttpMethod.GET, "/api/v1/books/*/image", "/api/v1/users/*/image").permitAll()
                 it.anyRequest().authenticated()
             }
             .oauth2ResourceServer { it.jwt { } }

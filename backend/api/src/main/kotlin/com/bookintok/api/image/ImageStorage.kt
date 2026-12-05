@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Where book photos are kept. Swapping in S3 or similar only needs another implementation. */
+/** Where book and profile photos are kept. Swapping in S3 or similar only needs another implementation. */
 interface ImageStorage {
     fun save(key: String, bytes: ByteArray)
 

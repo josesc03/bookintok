@@ -5,27 +5,26 @@ import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
-import org.hibernate.validator.constraints.URL
 import java.time.Instant
 
+const val NICKNAME_PATTERN = "^[a-zA-Z0-9_.]{3,30}$"
+const val NICKNAME_MESSAGE = "must be 3-30 characters: letters, digits, '_' or '.'"
+
 data class RegisterUserRequest(
-    @field:Pattern(
-        regexp = "^[a-zA-Z0-9_.]{3,30}$",
-        message = "must be 3-30 characters: letters, digits, '_' or '.'",
-    )
+    @field:Pattern(regexp = NICKNAME_PATTERN, message = NICKNAME_MESSAGE)
     val nickname: String,
 
     @field:Size(max = 100)
     val displayName: String? = null,
 )
 
+/** Fields left out stay as they are; an empty display name removes it. */
 data class UpdateProfileRequest(
+    @field:Pattern(regexp = NICKNAME_PATTERN, message = NICKNAME_MESSAGE)
+    val nickname: String? = null,
+
     @field:Size(max = 100)
     val displayName: String? = null,
-
-    @field:URL
-    @field:Size(max = 500)
-    val imageUrl: String? = null,
 )
 
 data class UpdateLocationRequest(
@@ -51,6 +50,8 @@ data class MyProfileResponse(
     val longitude: Double?,
     val locationLabel: String?,
     val rating: RatingSummary,
+    /** When the nickname can be changed again; null if it can be changed now. */
+    val nicknameChangeAvailableAt: Instant?,
     val createdAt: Instant,
 )
 
@@ -65,16 +66,17 @@ data class PublicProfileResponse(
     val createdAt: Instant,
 )
 
-fun User.toMyProfile(rating: RatingSummary) = MyProfileResponse(
+fun User.toMyProfile(rating: RatingSummary, now: Instant) = MyProfileResponse(
     uid = uid,
     nickname = nickname,
     email = email,
     displayName = displayName,
-    imageUrl = imageUrl,
+    imageUrl = imageUrl(),
     latitude = latitude,
     longitude = longitude,
     locationLabel = locationLabel,
     rating = rating,
+    nicknameChangeAvailableAt = nicknameChangeAvailableAt(now),
     createdAt = createdAt,
 )
 
@@ -82,7 +84,7 @@ fun User.toPublicProfile(rating: RatingSummary) = PublicProfileResponse(
     uid = uid,
     nickname = nickname,
     displayName = displayName,
-    imageUrl = imageUrl,
+    imageUrl = imageUrl(),
     locationLabel = locationLabel,
     rating = rating,
     createdAt = createdAt,

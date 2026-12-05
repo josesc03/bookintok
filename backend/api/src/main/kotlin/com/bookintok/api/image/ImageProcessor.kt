@@ -9,6 +9,7 @@ import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -22,14 +23,21 @@ object ImageProcessor {
     const val MAX_SIDE = 1280
     private const val QUALITY = 0.85f
 
-    fun normalize(bytes: ByteArray): ByteArray {
-        val source = try {
+    /** Pass [square] to keep only the centred square of the photo (profile photos). */
+    fun normalize(bytes: ByteArray, maxSide: Int = MAX_SIDE, square: Boolean = false): ByteArray {
+        val decoded = try {
             ImageIO.read(ByteArrayInputStream(bytes))
         } catch (_: Exception) {
             null
         } ?: throw BusinessRuleException("The file is not a supported image (JPEG or PNG)")
+        val source = if (square) {
+            val side = min(decoded.width, decoded.height)
+            decoded.getSubimage((decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
+        } else {
+            decoded
+        }
 
-        val scale = minOf(1.0, MAX_SIDE.toDouble() / max(source.width, source.height))
+        val scale = minOf(1.0, maxSide.toDouble() / max(source.width, source.height))
         val width = (source.width * scale).roundToInt().coerceAtLeast(1)
         val height = (source.height * scale).roundToInt().coerceAtLeast(1)
 

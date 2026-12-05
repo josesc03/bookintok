@@ -56,7 +56,7 @@ class IdentityAdminConfig {
 
 /**
  * Right to erasure: removes everything the API stores about a user. Their exchanges (and so the
- * chats with them), books, photos, ratings, blocks and reports about them; then the sign-in account.
+ * chats with them), books, photos (of books and profile), ratings, blocks and reports about them; then the sign-in account.
  * Messages live in chat-service, which the app asks to delete them first.
  */
 @Service
@@ -69,8 +69,12 @@ class AccountDeletionService(
 
     @Transactional
     fun delete(uid: String) {
-        val imageKeys = jdbc.sql("SELECT image_key FROM books WHERE owner_uid = :uid AND image_key IS NOT NULL")
-            .param("uid", uid).query(String::class.java).list().filterNotNull()
+        val imageKeys = jdbc.sql(
+            """
+            SELECT image_key FROM books WHERE owner_uid = :uid AND image_key IS NOT NULL
+            UNION ALL SELECT image_key FROM users WHERE uid = :uid AND image_key IS NOT NULL
+            """,
+        ).param("uid", uid).query(String::class.java).list().filterNotNull()
         // Exchanges first: they also reference books owned by other users
         jdbc.sql("DELETE FROM exchanges WHERE owner_uid = :uid OR requester_uid = :uid").param("uid", uid).update()
         jdbc.sql("DELETE FROM books WHERE owner_uid = :uid").param("uid", uid).update()

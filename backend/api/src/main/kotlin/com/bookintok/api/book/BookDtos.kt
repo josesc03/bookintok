@@ -79,7 +79,7 @@ fun Book.toResponse(viewer: GeoPoint? = null) = BookResponse(
     condition = condition,
     status = status,
     imageUrl = imageUrl(),
-    owner = BookOwner(owner.uid, owner.nickname, owner.imageUrl, owner.locationLabel),
+    owner = BookOwner(owner.uid, owner.nickname, owner.imageUrl(), owner.locationLabel),
     distanceKm = viewer?.let { from -> owner.location?.let { GeoDistance.roundedKm(from, it) } },
     createdAt = createdAt,
 )
