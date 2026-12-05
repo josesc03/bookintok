@@ -187,6 +187,9 @@ fun FormField(
     error: String? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
+    enabled: Boolean = true,
+    /** Help shown under the field while there is no [error]. */
+    hint: String? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.titleSmall)
@@ -199,6 +202,7 @@ fun FormField(
             isError = error != null,
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,
+            enabled = enabled,
             visualTransformation = visualTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             shape = MaterialTheme.shapes.small,
@@ -208,6 +212,9 @@ fun FormField(
         )
         AnimatedVisibility(error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             Text(error.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        if (error == null && hint != null) {
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -380,9 +387,9 @@ private fun coverGradient(title: String): Brush {
     return Brush.verticalGradient(palettes[Math.floorMod(title.hashCode(), palettes.size)])
 }
 
-/** Round avatar with the user's initial on a soft background (no ring). */
+/** Round avatar: the user's photo, or their initial on a soft background (no ring). */
 @Composable
-fun Avatar(name: String, modifier: Modifier = Modifier, size: Int = 48) {
+fun Avatar(name: String, modifier: Modifier = Modifier, imageUrl: String? = null, size: Int = 48) {
     val colors = listOf(BookintokColors.GreenSurface, Color(0xFFF6DDE8), BookintokColors.GreenSurfaceDark, Color(0xFFEDE3E8))
     Box(
         modifier.size(size.dp).clip(CircleShape).background(colors[Math.floorMod(name.hashCode(), colors.size)]),
@@ -394,6 +401,15 @@ fun Avatar(name: String, modifier: Modifier = Modifier, size: Int = 48) {
                 .copy(fontWeight = FontWeight.SemiBold),
             color = BookintokColors.Ink,
         )
+        // The initial stays underneath while the photo loads
+        if (imageUrl != null) {
+            AsyncImage(
+                model = apiImageUrl(imageUrl),
+                contentDescription = stringResource(R.string.user_photo_description, name.trimStart('@')),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 

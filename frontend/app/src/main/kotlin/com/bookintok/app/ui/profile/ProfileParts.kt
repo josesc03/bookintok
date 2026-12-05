@@ -56,13 +56,16 @@ import androidx.compose.ui.res.pluralStringResource
 fun ProfileHeader(
     nickname: String,
     displayName: String?,
+    imageUrl: String?,
     rating: RatingSummaryDto,
     locationLabel: String?,
     trailing: (@Composable () -> Unit)? = null,
+    /** Shown under the header, for example the button to edit one's own profile. */
+    action: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Avatar(nickname, size = 76)
+            Avatar(nickname, imageUrl = imageUrl, size = 76)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("@$nickname", style = MaterialTheme.typography.headlineSmall)
                 displayName?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -86,6 +89,7 @@ fun ProfileHeader(
                 trailing?.invoke()
             }
         }
+        action?.invoke()
     }
 }
 
@@ -164,7 +168,7 @@ fun ProfileContent(
 private fun RatingRow(rating: RatingDto, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Avatar(rating.raterNickname, size = 32)
+            Avatar(rating.raterNickname, imageUrl = rating.raterImageUrl, size = 32)
             Text("@${rating.raterNickname}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             StarRow(rating.score.toDouble(), size = 14)
         }

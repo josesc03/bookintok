@@ -107,7 +107,8 @@ class ProfileSetupViewModel @Inject constructor(private val users: UserRepositor
         }
     }
 
-    private companion object {
+    companion object {
+        /** Same rule as the server: 3-30 letters, digits, '_' or '.'. */
         val NICKNAME = Regex("^[a-zA-Z0-9_.]{3,30}$")
     }
 }

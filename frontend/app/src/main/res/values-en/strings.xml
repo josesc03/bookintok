@@ -134,6 +134,20 @@
     <string name="action_block_user">Block @%1$s</string>
     <string name="user_profile_load_error">We could not open the profile</string>
     <string name="user_profile_books_empty">No books published yet.</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="edit_profile_photo">Profile photo</string>
+    <string name="edit_profile_photo_body">Others will see it next to your name. It is cropped to a circle.</string>
+    <string name="edit_profile_add_photo">Add photo</string>
+    <string name="edit_profile_change_photo">Change photo</string>
+    <string name="edit_profile_remove_photo">Remove photo</string>
+    <string name="edit_profile_photo_description">Your profile photo</string>
+    <string name="edit_profile_nickname_hint">You can only change it once a week.</string>
+    <string name="edit_profile_nickname_locked">You can change it again on %1$s.</string>
+    <string name="edit_profile_nickname_taken">That username is already taken</string>
+    <string name="edit_profile_save">Save</string>
+    <string name="edit_profile_confirm_title">Change your username?</string>
+    <string name="edit_profile_confirm_body">You will be @%1$s and you will not be able to change it again for a week.</string>
+    <string name="user_photo_description">Photo of @%1$s</string>
 
     <!-- Books -->
     <string name="action_edit">Edit</string>

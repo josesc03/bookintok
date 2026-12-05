@@ -7,7 +7,7 @@ import com.bookintok.app.core.network.ExchangeStatus
 import com.bookintok.app.core.network.MessageDto
 import java.time.Instant
 
-data class Participant(val uid: String, val nickname: String, val confirmed: Boolean)
+data class Participant(val uid: String, val nickname: String, val confirmed: Boolean, val imageUrl: String? = null)
 
 data class Exchange(
     val id: Long,
@@ -55,6 +55,8 @@ fun ExchangeDto.toEntity() = ExchangeEntity(
     archived = archived,
     reopenRequestedBy = reopenRequestedBy,
     blocked = blocked,
+    ownerImageUrl = owner.imageUrl,
+    requesterImageUrl = requester.imageUrl,
 )
 
 fun ExchangeEntity.toModel() = Exchange(
@@ -63,8 +65,8 @@ fun ExchangeEntity.toModel() = Exchange(
     bookId = bookId,
     bookTitle = bookTitle,
     bookImageUrl = bookImageUrl,
-    owner = Participant(ownerUid, ownerNickname, ownerConfirmed),
-    requester = Participant(requesterUid, requesterNickname, requesterConfirmed),
+    owner = Participant(ownerUid, ownerNickname, ownerConfirmed, ownerImageUrl),
+    requester = Participant(requesterUid, requesterNickname, requesterConfirmed, requesterImageUrl),
     updatedAt = Instant.ofEpochMilli(updatedAt),
     archived = archived,
     reopenRequestedBy = reopenRequestedBy,

@@ -30,6 +30,8 @@ backend on your own machine (see [Running it](#running-it)); there is no public 
 ## Features
 
 - **Books nearby**: publish books with a photo and search by title, author, language, condition and distance.
+- **Profiles**: profile photo, display name and username, all editable. The username can only change
+  once a week, so people keep recognising who they talk to.
 - **One chat per book and reader**: asking again for the same book takes you back to the existing chat.
 - **Exchanges**: both people confirm the swap and then rate each other. A cancelled chat becomes read-only
   until one side asks to resume and the other accepts.
@@ -103,7 +105,7 @@ overwriting each other, and a partial unique index allows only one open request 
 **Location privacy by design.** Users say where they are with the GPS, by picking their province
 (autonomous community → province) or by tapping a map. The API only ever stores that point snapped
 to a ~1 km grid, plus a place name. Other users see the place name and a distance rounded up to whole
-kilometres, never coordinates. Book photos are re-encoded on upload, which drops EXIF data such as
+kilometres, never coordinates. Book and profile photos are re-encoded on upload, which drops EXIF data such as
 the GPS position where the photo was taken.
 
 **An inbox socket per user.** Besides the socket of an open chat, the app keeps one `/ws/inbox` socket
@@ -167,6 +169,7 @@ Every request needs a Firebase ID token: `Authorization: Bearer <token>`.
 | Books | `GET /api/v1/books?q=&language=&category=&coverType=&condition=&maxDistanceKm=` · `POST /api/v1/books` · `GET/PUT/DELETE /api/v1/books/{id}` · `GET /api/v1/users/{uid}/books` |
 | Exchanges | `POST /api/v1/books/{id}/exchanges` · `GET /api/v1/exchanges?status=` · `GET /api/v1/exchanges/{id}` · `POST /api/v1/exchanges/{id}/confirmation` · `POST /api/v1/exchanges/{id}/cancellation` · `PUT/DELETE /api/v1/exchanges/{id}/archive` |
 | Resuming | `POST/DELETE /api/v1/exchanges/{id}/reopen-request` · `POST /api/v1/exchanges/{id}/reopen-acceptance` |
+| Profile photo | `PUT/DELETE /api/v1/users/me/image`, `GET /api/v1/users/{uid}/image` |
 | Safety | `GET /api/v1/users/me/blocks` · `PUT/DELETE /api/v1/users/me/blocks/{uid}` · `POST /api/v1/users/{uid}/reports` |
 | Chat service | `GET /api/v1/inbox` · `PUT/DELETE /api/v1/devices` · `DELETE /api/v1/me` |
 | Ratings | `GET/POST /api/v1/users/{uid}/ratings` |
@@ -187,6 +190,6 @@ Errors follow [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 - [x] Report and block users, account deletion, privacy policy and terms
 - [x] Dark theme, adaptive icon and splash screen
 - [x] English translation
+- [x] Editable profiles with profile photos (username changes limited to one a week)
 - [x] Whole project (APK included) built with Docker Compose
-- [ ] Profile photos
 - [ ] Chat broadcast across several instances (Redis pub/sub or MongoDB change streams)

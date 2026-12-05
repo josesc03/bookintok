@@ -187,7 +187,7 @@ fun UserProfileScreen(
                     modifier = Modifier.padding(padding),
                 )
                 else -> ProfileContent(
-                    header = { ProfileHeader(profile!!.nickname, profile.displayName, profile.rating, profile.locationLabel) },
+                    header = { ProfileHeader(profile!!.nickname, profile.displayName, profile.imageUrl, profile.rating, profile.locationLabel) },
                     books = state.books,
                     ratings = state.ratings,
                     booksEmpty = stringResource(R.string.user_profile_books_empty),

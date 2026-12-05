@@ -145,7 +145,7 @@ fun ChatScreen(nav: AppNavigator, viewModel: ChatViewModel = hiltViewModel(), sa
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Avatar(counterpart?.nickname ?: "?", size = 38)
+                            Avatar(counterpart?.nickname ?: "?", imageUrl = counterpart?.imageUrl, size = 38)
                             Column {
                                 Text("@${counterpart?.nickname.orEmpty()}", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                                 Text(

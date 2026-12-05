@@ -127,6 +127,9 @@ class SessionViewModelTest {
         override suspend fun myProfile() = profile()
         override suspend fun register(nickname: String, displayName: String?) = error("unused")
         override suspend fun updateLocation(latitude: Double, longitude: Double, label: String?) = Unit
+        override suspend fun updateProfile(nickname: String?, displayName: String): MyProfileDto = error("unused")
+        override suspend fun uploadPhoto(jpeg: ByteArray): MyProfileDto = error("unused")
+        override suspend fun deletePhoto() = Unit
         override suspend fun publicProfile(uid: String): PublicProfileDto = error("unused")
         override suspend fun ratings(uid: String): List<RatingDto> = emptyList()
         override suspend fun rate(uid: String, score: Int, comment: String?) = Unit

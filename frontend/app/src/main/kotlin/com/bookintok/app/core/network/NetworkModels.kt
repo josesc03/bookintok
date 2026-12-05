@@ -19,6 +19,8 @@ data class MyProfileDto(
     val longitude: Double? = null,
     val locationLabel: String? = null,
     val rating: RatingSummaryDto = RatingSummaryDto(),
+    /** When the nickname can be changed again; null if it can be changed now. */
+    val nicknameChangeAvailableAt: String? = null,
 )
 
 @Serializable
@@ -33,6 +35,10 @@ data class PublicProfileDto(
 
 @Serializable
 data class RegisterUserRequest(val nickname: String, val displayName: String? = null)
+
+/** Fields left null stay as they are; an empty display name removes it. */
+@Serializable
+data class UpdateProfileRequest(val nickname: String? = null, val displayName: String? = null)
 
 @Serializable
 data class UpdateLocationRequest(val latitude: Double, val longitude: Double, val label: String? = null)
@@ -144,6 +150,7 @@ data class RatingDto(
     val comment: String? = null,
     val raterUid: String,
     val raterNickname: String,
+    val raterImageUrl: String? = null,
     val createdAt: String,
 )
 

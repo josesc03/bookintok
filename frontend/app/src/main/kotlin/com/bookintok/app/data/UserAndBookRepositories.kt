@@ -15,6 +15,7 @@ import com.bookintok.app.core.network.RateUserRequest
 import com.bookintok.app.core.network.RatingDto
 import com.bookintok.app.core.network.RegisterUserRequest
 import com.bookintok.app.core.network.UpdateLocationRequest
+import com.bookintok.app.core.network.UpdateProfileRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -28,6 +29,13 @@ interface UserRepository {
 
     /** [label] is the place name shown to other users (municipality or province). */
     suspend fun updateLocation(latitude: Double, longitude: Double, label: String?)
+
+    /** [nickname] null keeps the current one; an empty [displayName] removes it. */
+    suspend fun updateProfile(nickname: String?, displayName: String): MyProfileDto
+
+    suspend fun uploadPhoto(jpeg: ByteArray): MyProfileDto
+
+    suspend fun deletePhoto()
 
     suspend fun publicProfile(uid: String): PublicProfileDto
 
@@ -74,6 +82,13 @@ class DefaultUserRepository @Inject constructor(
 
     override suspend fun updateLocation(latitude: Double, longitude: Double, label: String?) =
         api.updateLocation(UpdateLocationRequest(latitude, longitude, label))
+
+    override suspend fun updateProfile(nickname: String?, displayName: String) =
+        api.updateProfile(UpdateProfileRequest(nickname?.trim(), displayName.trim()))
+
+    override suspend fun uploadPhoto(jpeg: ByteArray) = api.uploadProfileImage(jpeg)
+
+    override suspend fun deletePhoto() = api.deleteProfileImage()
 
     override suspend fun publicProfile(uid: String) = api.publicProfile(uid)
 

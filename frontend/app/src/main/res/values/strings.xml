@@ -135,6 +135,20 @@
     <string name="action_block_user">Bloquear a @%1$s</string>
     <string name="user_profile_load_error">No hemos podido abrir el perfil</string>
     <string name="user_profile_books_empty">Todavía no ha publicado ningún libro.</string>
+    <string name="profile_edit">Editar perfil</string>
+    <string name="edit_profile_photo">Foto de perfil</string>
+    <string name="edit_profile_photo_body">La verán los demás junto a tu nombre. Se recorta en un círculo.</string>
+    <string name="edit_profile_add_photo">Añadir foto</string>
+    <string name="edit_profile_change_photo">Cambiar foto</string>
+    <string name="edit_profile_remove_photo">Quitar foto</string>
+    <string name="edit_profile_photo_description">Tu foto de perfil</string>
+    <string name="edit_profile_nickname_hint">Solo puedes cambiarlo una vez a la semana.</string>
+    <string name="edit_profile_nickname_locked">Podrás volver a cambiarlo el %1$s.</string>
+    <string name="edit_profile_nickname_taken">Ese nombre de usuario ya está cogido</string>
+    <string name="edit_profile_save">Guardar</string>
+    <string name="edit_profile_confirm_title">¿Cambiar tu nombre de usuario?</string>
+    <string name="edit_profile_confirm_body">Pasarás a ser @%1$s y no podrás volver a cambiarlo hasta dentro de una semana.</string>
+    <string name="user_photo_description">Foto de @%1$s</string>
 
     <!-- Books -->
     <string name="action_edit">Editar</string>

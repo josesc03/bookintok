@@ -38,6 +38,9 @@ import com.bookintok.app.ui.common.LoadingBox
 import com.bookintok.app.ui.common.toUserMessage
 import com.bookintok.app.ui.components.EmptyState
 import com.bookintok.app.ui.components.GhostButton
+import com.bookintok.app.ui.components.OutlineButton
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.filled.Edit
 import com.bookintok.app.ui.navigation.AppNavigator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,9 +127,13 @@ fun ProfileScreen(nav: AppNavigator, viewModel: ProfileViewModel = hiltViewModel
                         ProfileHeader(
                             nickname = profile!!.nickname,
                             displayName = profile.displayName,
+                            imageUrl = profile.imageUrl,
                             rating = profile.rating,
                             locationLabel = profile.locationLabel,
                             trailing = { GhostButton(stringResource(R.string.action_change), nav.changeLocation) },
+                            action = {
+                                OutlineButton(stringResource(R.string.profile_edit), nav.editProfile, Modifier.fillMaxWidth(), icon = Icons.Default.Edit)
+                            },
                         )
                     },
                     books = state.books,

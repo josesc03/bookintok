@@ -69,6 +69,7 @@ import com.bookintok.app.ui.components.LocalNavAnimatedScope
 import com.bookintok.app.ui.components.LocalSharedTransitionScope
 import com.bookintok.app.ui.exchanges.ExchangeListScreen
 import com.bookintok.app.ui.location.LocationScreen
+import com.bookintok.app.ui.profile.EditProfileScreen
 import com.bookintok.app.ui.profile.ProfileScreen
 import com.bookintok.app.ui.profile.UserProfileScreen
 import com.bookintok.app.ui.theme.BookintokColors
@@ -109,6 +110,9 @@ data object LocationRoute
 
 @Serializable
 data object SettingsRoute
+
+@Serializable
+data object EditProfileRoute
 
 @Serializable
 data object BlockedUsersRoute
@@ -182,6 +186,7 @@ fun BookintokNavHost(
         changeLocation = { navController.navigate(LocationRoute) },
         back = { navController.navigateUp() },
         openSettings = { navController.navigate(SettingsRoute) },
+        editProfile = { navController.navigate(EditProfileRoute) },
         openBlocked = { navController.navigate(BlockedUsersRoute) },
         openLegal = { navController.navigate(LegalRoute(it)) },
         openLicenses = { navController.navigate(LicensesRoute) },
@@ -260,6 +265,7 @@ fun BookintokNavHost(
                     screen<ChatRoute> { ChatScreen(nav) }
                     screen<UserProfileRoute> { UserProfileScreen(nav) }
                     screen<SettingsRoute> { SettingsScreen(nav) }
+                    screen<EditProfileRoute> { EditProfileScreen(onClose = { navController.navigateUp() }) }
                     screen<BlockedUsersRoute> { BlockedUsersScreen(nav) }
                     screen<LicensesRoute> { LicensesScreen(nav) }
                     screen<LegalRoute> { entry -> LegalScreen(nav, LegalTexts.byKey(entry.toRoute<LegalRoute>().document, currentLanguage())) }
@@ -284,6 +290,7 @@ class AppNavigator(
     val changeLocation: () -> Unit,
     val back: () -> Unit,
     val openSettings: () -> Unit = {},
+    val editProfile: () -> Unit = {},
     val openBlocked: () -> Unit = {},
     val openLegal: (String) -> Unit = {},
     val openLicenses: () -> Unit = {},

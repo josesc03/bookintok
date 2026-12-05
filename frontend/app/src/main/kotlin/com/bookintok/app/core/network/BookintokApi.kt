@@ -58,6 +58,17 @@ class BookintokApi @Inject constructor(
         send(HttpMethod.Put, "/api/v1/users/me/location") { json(request) }
     }
 
+    suspend fun updateProfile(request: UpdateProfileRequest): MyProfileDto =
+        send(HttpMethod.Patch, "/api/v1/users/me") { json(request) }.body()
+
+    /** The server crops it to a square and strips its metadata. */
+    suspend fun uploadProfileImage(jpeg: ByteArray): MyProfileDto =
+        send(HttpMethod.Put, "/api/v1/users/me/image") { jpegFile(jpeg) }.body()
+
+    suspend fun deleteProfileImage() {
+        send(HttpMethod.Delete, "/api/v1/users/me/image")
+    }
+
     suspend fun publicProfile(uid: String): PublicProfileDto = send(HttpMethod.Get, "/api/v1/users/$uid").body()
 
     suspend fun ratings(uid: String): PageDto<RatingDto> = send(HttpMethod.Get, "/api/v1/users/$uid/ratings").body()
@@ -114,22 +125,7 @@ class BookintokApi @Inject constructor(
 
     /** [jpeg] is already compressed on the device; the server re-encodes it anyway. */
     suspend fun uploadBookImage(id: Long, jpeg: ByteArray): BookDto =
-        send(HttpMethod.Put, "/api/v1/books/$id/image") {
-            setBody(
-                MultiPartFormDataContent(
-                    formData {
-                        append(
-                            "file",
-                            jpeg,
-                            Headers.build {
-                                append(HttpHeaders.ContentType, "image/jpeg")
-                                append(HttpHeaders.ContentDisposition, "filename=\"cover.jpg\"")
-                            },
-                        )
-                    },
-                ),
-            )
-        }.body()
+        send(HttpMethod.Put, "/api/v1/books/$id/image") { jpegFile(jpeg) }.body()
 
     suspend fun deleteBookImage(id: Long) {
         send(HttpMethod.Delete, "/api/v1/books/$id/image")
@@ -184,6 +180,24 @@ class BookintokApi @Inject constructor(
     companion object {
         const val API_BASE_URL = "apiBaseUrl"
     }
+}
+
+/** Multipart body with a JPEG in the "file" part, as the image endpoints expect. */
+fun HttpRequestBuilder.jpegFile(jpeg: ByteArray) {
+    setBody(
+        MultiPartFormDataContent(
+            formData {
+                append(
+                    "file",
+                    jpeg,
+                    Headers.build {
+                        append(HttpHeaders.ContentType, "image/jpeg")
+                        append(HttpHeaders.ContentDisposition, "filename=\"photo.jpg\"")
+                    },
+                )
+            },
+        ),
+    )
 }
 
 inline fun <reified T> HttpRequestBuilder.json(body: T) {

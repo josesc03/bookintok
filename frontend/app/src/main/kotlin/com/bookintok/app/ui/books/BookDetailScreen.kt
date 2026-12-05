@@ -348,7 +348,7 @@ private fun OwnerRow(book: BookDto, isMine: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Avatar(book.owner.nickname)
+        Avatar(book.owner.nickname, imageUrl = book.owner.imageUrl)
         Column(Modifier.weight(1f)) {
             Text(if (isMine) stringResource(R.string.book_offered_by_you) else "@${book.owner.nickname}", style = MaterialTheme.typography.titleMedium)
             val place = listOfNotNull(book.owner.locationLabel, book.distanceKm?.takeIf { !isMine }?.let { stringResource(R.string.book_distance_from_you, it) })

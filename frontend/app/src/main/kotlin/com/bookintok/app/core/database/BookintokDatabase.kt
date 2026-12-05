@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
  * The UI always reads from here, so past conversations stay readable without connection;
  * the network only refreshes it.
  */
-@Database(entities = [ExchangeEntity::class, MessageEntity::class, ReadMarkerEntity::class], version = 4, exportSchema = true)
+@Database(entities = [ExchangeEntity::class, MessageEntity::class, ReadMarkerEntity::class], version = 5, exportSchema = true)
 abstract class BookintokDatabase : RoomDatabase() {
     abstract fun exchangeDao(): ExchangeDao
 
@@ -52,6 +52,14 @@ abstract class BookintokDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE exchanges ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0")
             }
         }
+
+        /** v5: profile photos of the participants, shown in the chat. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE exchanges ADD COLUMN ownerImageUrl TEXT")
+                db.execSQL("ALTER TABLE exchanges ADD COLUMN requesterImageUrl TEXT")
+            }
+        }
     }
 }
 
@@ -74,6 +82,8 @@ data class ExchangeEntity(
     /** Uid of the participant asking to resume this cancelled exchange. */
     val reopenRequestedBy: String? = null,
     val blocked: Boolean = false,
+    val ownerImageUrl: String? = null,
+    val requesterImageUrl: String? = null,
 )
 
 /** Up to when (epoch ms, server time of the last message seen) the user has read a chat. */
