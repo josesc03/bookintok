@@ -22,6 +22,7 @@ turbine = "1.2.1"
 credentials = "1.6.0"
 googleid = "1.2.1"
 osmdroid = "6.1.20"
+code-scanner = "16.1.0"
 androidx-test-core = "1.7.0"
 
 [libraries]
@@ -60,6 +61,7 @@ coil-network = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "
 credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 osmdroid = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroid" }
+code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "code-scanner" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 
 junit = { module = "junit:junit", version.ref = "junit" }

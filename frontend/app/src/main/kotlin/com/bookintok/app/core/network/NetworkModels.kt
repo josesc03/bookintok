@@ -74,6 +74,17 @@ data class BookDto(
     val createdAt: String,
 )
 
+/** Catalog data for an ISBN, used to prefill the book form. */
+@Serializable
+data class IsbnBookDto(
+    val isbn: String,
+    val title: String,
+    val author: String? = null,
+    val description: String? = null,
+    /** ISO 639-1 code, such as "es". */
+    val languageCode: String? = null,
+)
+
 @Serializable
 data class BookRequest(
     val title: String,

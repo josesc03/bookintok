@@ -30,6 +30,8 @@ backend on your own machine (see [Running it](#running-it)); there is no public 
 ## Features
 
 - **Books nearby**: publish books with a photo and search by title, author, language, condition and distance.
+- **ISBN scanner**: scan the barcode on the back cover, or type the ISBN, and the title, author, language
+  and cover of that edition are filled in. It uses Google's code scanner, so the app needs no camera permission.
 - **Profiles**: profile photo, display name and username, all editable. The username can only change
   once a week, so people keep recognising who they talk to.
 - **One chat per book and reader**: asking again for the same book takes you back to the existing chat.
@@ -108,6 +110,11 @@ to a ~1 km grid, plus a place name. Other users see the place name and a distanc
 kilometres, never coordinates. Book and profile photos are re-encoded on upload, which drops EXIF data such as
 the GPS position where the photo was taken.
 
+**ISBN lookups go through the API.** The app never calls book catalogs itself: the API validates the
+ISBN, asks Open Library (and Google Books when an API key is set) and normalises the cover like any
+uploaded photo. Users' IP addresses stay away from third parties, a slow or failing catalog only means
+"not found", and the tests swap the catalogs for a fake so they never touch the internet.
+
 **An inbox socket per user.** Besides the socket of an open chat, the app keeps one `/ws/inbox` socket
 while it is in the foreground. Every message and exchange change fans out to the inbox of each
 participant, which drives the unread badges. Push notifications go only to users with no inbox open, so
@@ -170,6 +177,7 @@ Every request needs a Firebase ID token: `Authorization: Bearer <token>`.
 | Exchanges | `POST /api/v1/books/{id}/exchanges` · `GET /api/v1/exchanges?status=` · `GET /api/v1/exchanges/{id}` · `POST /api/v1/exchanges/{id}/confirmation` · `POST /api/v1/exchanges/{id}/cancellation` · `PUT/DELETE /api/v1/exchanges/{id}/archive` |
 | Resuming | `POST/DELETE /api/v1/exchanges/{id}/reopen-request` · `POST /api/v1/exchanges/{id}/reopen-acceptance` |
 | Profile photo | `PUT/DELETE /api/v1/users/me/image`, `GET /api/v1/users/{uid}/image` |
+| ISBN lookup | `GET /api/v1/isbn/{isbn}`, `GET /api/v1/isbn/{isbn}/cover` |
 | Safety | `GET /api/v1/users/me/blocks` · `PUT/DELETE /api/v1/users/me/blocks/{uid}` · `POST /api/v1/users/{uid}/reports` |
 | Chat service | `GET /api/v1/inbox` · `PUT/DELETE /api/v1/devices` · `DELETE /api/v1/me` |
 | Ratings | `GET/POST /api/v1/users/{uid}/ratings` |
@@ -191,5 +199,6 @@ Errors follow [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 - [x] Dark theme, adaptive icon and splash screen
 - [x] English translation
 - [x] Editable profiles with profile photos (username changes limited to one a week)
+- [x] ISBN barcode scanner that fills in the book form
 - [x] Whole project (APK included) built with Docker Compose
 - [ ] Chat broadcast across several instances (Redis pub/sub or MongoDB change streams)

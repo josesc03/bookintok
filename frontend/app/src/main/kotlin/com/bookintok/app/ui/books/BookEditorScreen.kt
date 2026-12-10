@@ -1,6 +1,21 @@
 package com.bookintok.app.ui.books
 
 import android.net.Uri
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import com.bookintok.app.core.catalog.Isbn
+import com.bookintok.app.ui.components.BkCard
+import com.bookintok.app.ui.components.OutlineButton
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -108,6 +123,9 @@ sealed interface PhotoState {
     data class Existing(val url: String) : PhotoState
 
     data class Picked(val uri: Uri) : PhotoState
+
+    /** A JPEG already in memory, such as the edition's cover from the ISBN lookup. */
+    class Cover(val jpeg: ByteArray) : PhotoState
 }
 
 data class BookEditorUiState(
@@ -118,6 +136,10 @@ data class BookEditorUiState(
     val saving: Boolean = false,
     val error: UiText? = null,
     val savedId: Long? = null,
+    val lookingUp: Boolean = false,
+    /** Result of the last ISBN lookup, shown under the ISBN card. */
+    val isbnNotice: UiText? = null,
+    val typingIsbn: Boolean = false,
 )
 
 @HiltViewModel
@@ -153,6 +175,59 @@ class BookEditorViewModel @Inject constructor(
 
     fun removePhoto() = _state.update { it.copy(photo = PhotoState.None) }
 
+    fun startTypingIsbn() = _state.update { it.copy(typingIsbn = true) }
+
+    fun stopTypingIsbn() = _state.update { it.copy(typingIsbn = false) }
+
+    fun scannerUnavailable() = _state.update { it.copy(isbnNotice = uiText(R.string.editor_isbn_scanner_unavailable)) }
+
+    /**
+     * Fills the form from the ISBN's catalog data. Title and author are replaced; the description
+     * and the photo only when the user has not set them yet. Category is left to the user,
+     * as catalogs do not use ours.
+     */
+    fun lookupIsbn(raw: String) {
+        val isbn = Isbn.normalize(raw)
+        if (isbn == null) {
+            _state.update { it.copy(typingIsbn = false, isbnNotice = uiText(R.string.editor_isbn_invalid)) }
+            return
+        }
+        _state.update { it.copy(typingIsbn = false, lookingUp = true, isbnNotice = null, error = null) }
+        viewModelScope.launch {
+            try {
+                val found = books.lookupIsbn(isbn)
+                if (found == null) {
+                    _state.update { it.copy(isbnNotice = uiText(R.string.editor_isbn_not_found)) }
+                    return@launch
+                }
+                _state.update { state ->
+                    val form = state.form
+                    state.copy(
+                        form = form.copy(
+                            title = found.title,
+                            author = found.author ?: form.author,
+                            description = form.description.ifBlank { found.description.orEmpty() },
+                            language = BookCatalog.languageFor(found.languageCode) ?: form.language,
+                        ),
+                    )
+                }
+                // A missing cover is not an error: the form is already filled in
+                val cover = if (_state.value.photo == PhotoState.None) runCatching { books.isbnCover(isbn) }.getOrNull() else null
+                _state.update {
+                    val useCover = cover != null && it.photo == PhotoState.None
+                    it.copy(
+                        photo = if (useCover) PhotoState.Cover(cover) else it.photo,
+                        isbnNotice = uiText(if (useCover) R.string.editor_isbn_found_cover else R.string.editor_isbn_found),
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(isbnNotice = e.toUserMessage()) }
+            } finally {
+                _state.update { it.copy(lookingUp = false) }
+            }
+        }
+    }
+
     /** Saves the book first and then the photo, so a failed upload never loses the book data. */
     fun save() {
         val current = _state.value
@@ -166,6 +241,7 @@ class BookEditorViewModel @Inject constructor(
                 val saved = books.save(bookId, current.form.toRequest())
                 when (val photo = current.photo) {
                     is PhotoState.Picked -> books.uploadImage(saved.id, compressor.compress(photo.uri))
+                    is PhotoState.Cover -> books.uploadImage(saved.id, photo.jpeg)
                     PhotoState.None -> if (current.hadPhoto) books.deleteImage(saved.id)
                     is PhotoState.Existing -> Unit
                 }
@@ -187,6 +263,18 @@ fun BookEditorScreen(onClose: () -> Unit, onSaved: (Long) -> Unit, viewModel: Bo
     val form = state.form
     // System photo picker: no storage permission needed
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(viewModel::pickPhoto) }
+    val context = LocalContext.current
+    // Google's code scanner: Play services shows the camera, so the app needs no camera permission
+    val scan = {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_EAN_13)
+            .enableAutoZoom()
+            .build()
+        GmsBarcodeScanning.getClient(context, options).startScan()
+            .addOnSuccessListener { barcode -> barcode.rawValue?.let(viewModel::lookupIsbn) }
+            .addOnFailureListener { viewModel.scannerUnavailable() }
+        Unit
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -212,6 +300,8 @@ fun BookEditorScreen(onClose: () -> Unit, onSaved: (Long) -> Unit, viewModel: Bo
         Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
+        if (!state.isEdit) IsbnCard(state.lookingUp, state.isbnNotice, onScan = scan, onType = viewModel::startTypingIsbn)
+
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             PhotoSlot(state.photo, onPick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -258,6 +348,60 @@ fun BookEditorScreen(onClose: () -> Unit, onSaved: (Long) -> Unit, viewModel: Bo
         state.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
     }
+
+    if (state.typingIsbn) IsbnDialog(onSearch = viewModel::lookupIsbn, onDismiss = viewModel::stopTypingIsbn)
+}
+
+@Composable
+private fun IsbnCard(lookingUp: Boolean, notice: UiText?, onScan: () -> Unit, onType: () -> Unit) {
+    BkCard(Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.editor_isbn_title), style = MaterialTheme.typography.titleMedium)
+        }
+        Text(
+            stringResource(R.string.editor_isbn_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+        )
+        if (lookingUp) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.editor_isbn_looking_up), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlineButton(stringResource(R.string.editor_isbn_scan), onScan, icon = Icons.Default.QrCodeScanner)
+                GhostButton(stringResource(R.string.editor_isbn_type), onType)
+            }
+        }
+        notice?.let {
+            Text(it.asString(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun IsbnDialog(onSearch: (String) -> Unit, onDismiss: () -> Unit) {
+    var isbn by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.editor_isbn_dialog_title)) },
+        text = {
+            FormField(
+                "ISBN",
+                isbn,
+                { isbn = it.filter { c -> c.isDigit() || c == '-' || c == 'X' || c == 'x' }.take(17) },
+                placeholder = "978-84-...",
+                keyboardType = KeyboardType.Number,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSearch(isbn) }, enabled = isbn.isNotBlank()) { Text(stringResource(R.string.editor_isbn_search)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable
@@ -265,6 +409,7 @@ private fun PhotoSlot(photo: PhotoState, onPick: () -> Unit) {
     val model: Any? = when (photo) {
         is PhotoState.Picked -> photo.uri
         is PhotoState.Existing -> apiImageUrl(photo.url)
+        is PhotoState.Cover -> photo.jpeg
         PhotoState.None -> null
     }
     Box(

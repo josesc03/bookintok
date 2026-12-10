@@ -63,6 +63,8 @@ class BookListViewModelTest {
         override suspend fun delete(id: Long) = error("unused")
         override suspend fun uploadImage(id: Long, jpeg: ByteArray) = error("unused")
         override suspend fun deleteImage(id: Long) = error("unused")
+        override suspend fun lookupIsbn(isbn: String) = error("unused")
+        override suspend fun isbnCover(isbn: String) = error("unused")
     }
 
     @Test

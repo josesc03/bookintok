@@ -372,4 +372,18 @@
     <string name="push_exchange_reopen_requested">\@%1$s wants to resume the swap of “%2$s”</string>
     <string name="push_exchange_reopen_accepted">\@%1$s has agreed to resume the swap of “%2$s”</string>
     <string name="push_exchange_reopen_rejected">\@%1$s does not want to resume the swap of “%2$s”</string>
+
+    <!-- ISBN lookup -->
+    <string name="editor_isbn_title">Fill in from the ISBN</string>
+    <string name="editor_isbn_body">Scan the barcode on the back cover or type the ISBN and we will fill in the details for you.</string>
+    <string name="editor_isbn_scan">Scan</string>
+    <string name="editor_isbn_type">Type ISBN</string>
+    <string name="editor_isbn_dialog_title">Look up by ISBN</string>
+    <string name="editor_isbn_search">Search</string>
+    <string name="editor_isbn_invalid">That ISBN is not valid. Check the digits.</string>
+    <string name="editor_isbn_not_found">We could not find that ISBN. Fill in the details by hand.</string>
+    <string name="editor_isbn_found">We filled in the details from the ISBN. Check them before publishing.</string>
+    <string name="editor_isbn_found_cover">We filled in the details and added the cover of this edition. You can replace it with a photo of your copy.</string>
+    <string name="editor_isbn_scanner_unavailable">The scanner could not open. Type the ISBN instead.</string>
+    <string name="editor_isbn_looking_up">Looking up the book...</string>
 </resources>

@@ -373,4 +373,18 @@
     <string name="push_exchange_reopen_requested">\@%1$s quiere retomar el intercambio de «%2$s»</string>
     <string name="push_exchange_reopen_accepted">\@%1$s ha aceptado retomar el intercambio de «%2$s»</string>
     <string name="push_exchange_reopen_rejected">\@%1$s no quiere retomar el intercambio de «%2$s»</string>
+
+    <!-- ISBN lookup -->
+    <string name="editor_isbn_title">Rellenar con el ISBN</string>
+    <string name="editor_isbn_body">Escanea el código de barras de la contraportada o escribe el ISBN y rellenamos los datos por ti.</string>
+    <string name="editor_isbn_scan">Escanear</string>
+    <string name="editor_isbn_type">Escribir ISBN</string>
+    <string name="editor_isbn_dialog_title">Buscar por ISBN</string>
+    <string name="editor_isbn_search">Buscar</string>
+    <string name="editor_isbn_invalid">Ese ISBN no es válido. Revisa los números.</string>
+    <string name="editor_isbn_not_found">No hemos encontrado ese ISBN. Rellena los datos a mano.</string>
+    <string name="editor_isbn_found">Hemos rellenado los datos con el ISBN. Revísalos antes de publicar.</string>
+    <string name="editor_isbn_found_cover">Hemos rellenado los datos y puesto la portada de esta edición. Puedes cambiarla por una foto de tu ejemplar.</string>
+    <string name="editor_isbn_scanner_unavailable">No se pudo abrir el escáner. Escribe el ISBN a mano.</string>
+    <string name="editor_isbn_looking_up">Buscando el libro...</string>
 </resources>

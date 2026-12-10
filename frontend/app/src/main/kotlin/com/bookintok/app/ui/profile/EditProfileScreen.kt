@@ -153,6 +153,7 @@ class EditProfileViewModel @Inject constructor(
                 users.updateProfile(current.nickname.trim().takeIf { current.nicknameChanged }, current.displayName)
                 when (val photo = current.photo) {
                     is PhotoState.Picked -> users.uploadPhoto(compressor.compress(photo.uri))
+                    is PhotoState.Cover -> users.uploadPhoto(photo.jpeg)
                     PhotoState.None -> if (current.hadPhoto) users.deletePhoto()
                     is PhotoState.Existing -> Unit
                 }
@@ -261,8 +262,8 @@ fun EditProfileScreen(onClose: () -> Unit, viewModel: EditProfileViewModel = hil
 private fun PhotoCircle(photo: PhotoState, nickname: String, onPick: () -> Unit) {
     Box(contentAlignment = Alignment.BottomEnd) {
         when (photo) {
-            is PhotoState.Picked -> AsyncImage(
-                photo.uri,
+            is PhotoState.Picked, is PhotoState.Cover -> AsyncImage(
+                if (photo is PhotoState.Picked) photo.uri else (photo as PhotoState.Cover).jpeg,
                 contentDescription = stringResource(R.string.edit_profile_photo_description),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(96.dp).clip(CircleShape).clickable(onClick = onPick),

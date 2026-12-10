@@ -4,6 +4,7 @@ import com.bookintok.app.core.auth.AuthTokenProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.accept
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.parameter
 import io.ktor.client.request.request
@@ -129,6 +130,23 @@ class BookintokApi @Inject constructor(
 
     suspend fun deleteBookImage(id: Long) {
         send(HttpMethod.Delete, "/api/v1/books/$id/image")
+    }
+
+    /** Book data to prefill the form, or null when no catalog knows the ISBN. */
+    suspend fun lookupIsbn(isbn: String): IsbnBookDto? = nullIfNotFound {
+        send(HttpMethod.Get, "/api/v1/isbn/$isbn").body()
+    }
+
+    /** The edition's cover as a JPEG, or null when there is none. */
+    suspend fun isbnCover(isbn: String): ByteArray? = nullIfNotFound {
+        // The JSON content negotiation would otherwise ask only for JSON, and the server answers 406
+        send(HttpMethod.Get, "/api/v1/isbn/$isbn/cover") { accept(ContentType.Image.JPEG) }.body()
+    }
+
+    private inline fun <T> nullIfNotFound(call: () -> T): T? = try {
+        call()
+    } catch (e: ApiException) {
+        if (e.isNotFound) null else throw e
     }
 
     // Exchanges

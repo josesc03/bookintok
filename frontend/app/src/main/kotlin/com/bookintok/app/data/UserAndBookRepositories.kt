@@ -8,6 +8,7 @@ import com.bookintok.app.core.network.BookDto
 import com.bookintok.app.core.network.BookRequest
 import com.bookintok.app.core.network.BookSearch
 import com.bookintok.app.core.network.BookintokApi
+import com.bookintok.app.core.network.IsbnBookDto
 import com.bookintok.app.core.network.MyProfileDto
 import com.bookintok.app.core.network.PageDto
 import com.bookintok.app.core.network.PublicProfileDto
@@ -61,6 +62,10 @@ interface BookRepository {
     suspend fun uploadImage(id: Long, jpeg: ByteArray): BookDto
 
     suspend fun deleteImage(id: Long)
+
+    suspend fun lookupIsbn(isbn: String): IsbnBookDto?
+
+    suspend fun isbnCover(isbn: String): ByteArray?
 }
 
 @Singleton
@@ -122,4 +127,8 @@ class DefaultBookRepository @Inject constructor(private val api: BookintokApi) :
     override suspend fun uploadImage(id: Long, jpeg: ByteArray) = api.uploadBookImage(id, jpeg)
 
     override suspend fun deleteImage(id: Long) = api.deleteBookImage(id)
+
+    override suspend fun lookupIsbn(isbn: String) = api.lookupIsbn(isbn)
+
+    override suspend fun isbnCover(isbn: String) = api.isbnCover(isbn)
 }

@@ -45,4 +45,20 @@ object BookCatalog {
 
     /** Picking this lets the user type a category that is not on the list. */
     const val OTHER = "Otra"
+
+    private val LANGUAGE_CODES = mapOf(
+        "es" to "Español",
+        "en" to "Inglés",
+        "zh" to "Chino mandarín",
+        "hi" to "Hindi",
+        "ar" to "Árabe",
+        "fr" to "Francés",
+        "bn" to "Bengalí",
+        "pt" to "Portugués",
+        "ru" to "Ruso",
+        "ur" to "Urdu",
+    )
+
+    /** The language on the list for an ISO 639-1 code, or null when it is not one of them. */
+    fun languageFor(code: String?): String? = code?.take(2)?.lowercase()?.let(LANGUAGE_CODES::get)
 }
