@@ -10,9 +10,7 @@ import org.springframework.stereotype.Service
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RestController
-import java.io.ByteArrayInputStream
 import java.util.concurrent.TimeUnit
-import javax.imageio.ImageIO
 
 /** What the app needs to prefill the book form. The user can still change every field. */
 data class IsbnBookResponse(
@@ -63,14 +61,13 @@ class IsbnLookupService(private val source: BookCatalogSource) {
         return book
     }
 
-    /** Catalogs answer a missing cover with a tiny placeholder: anything that small is not a cover. */
+    /**
+     * Catalogs answer a missing cover with a tiny placeholder: anything that small is not a cover.
+     * Only the header is read, so an oversized image is rejected without decoding it.
+     */
     private fun isUsableCover(bytes: ByteArray): Boolean {
-        val image = try {
-            ImageIO.read(ByteArrayInputStream(bytes))
-        } catch (_: Exception) {
-            null
-        } ?: return false
-        return image.width >= MIN_COVER_SIDE && image.height >= MIN_COVER_SIDE
+        val (width, height) = ImageProcessor.dimensions(bytes) ?: return false
+        return width >= MIN_COVER_SIDE && height >= MIN_COVER_SIDE && width.toLong() * height <= ImageProcessor.MAX_PIXELS
     }
 
     companion object {

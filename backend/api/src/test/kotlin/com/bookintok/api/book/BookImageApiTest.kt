@@ -76,6 +76,31 @@ class BookImageApiTest : IntegrationTest() {
         deleteAs("other", "/api/v1/books/$bookId/image").andExpect { status { isForbidden() } }
     }
 
+    /**
+     * A valid PNG header that declares 30000 x 30000 pixels: a few dozen bytes that would need
+     * gigabytes of memory to decode. It must be rejected from the header alone.
+     */
+    private fun decompressionBomb(): ByteArray {
+        fun chunk(type: String, data: ByteArray): ByteArray {
+            val body = type.toByteArray() + data
+            val crc = java.util.zip.CRC32().apply { update(body) }.value
+            return java.nio.ByteBuffer.allocate(4).putInt(data.size).array() + body +
+                java.nio.ByteBuffer.allocate(4).putInt(crc.toInt()).array()
+        }
+        val header = java.nio.ByteBuffer.allocate(13).putInt(30_000).putInt(30_000)
+            .put(8).put(2).put(0).put(0).put(0).array() // 8-bit RGB
+        val signature = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)
+        return signature + chunk("IHDR", header) + chunk("IEND", ByteArray(0))
+    }
+
+    @Test
+    fun `images with huge dimensions are rejected before decoding them`() {
+        upload("owner", decompressionBomb()).andExpect {
+            status { isUnprocessableContent() }
+            jsonPath("$.detail") { value("The image is too large") }
+        }
+    }
+
     @Test
     fun `files that are not images are rejected`() {
         upload("owner", "not an image".toByteArray()).andExpect { status { isUnprocessableContent() } }
