@@ -9,6 +9,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertFailsWith
 
 class ApiExchangeAccessTest {
@@ -36,6 +37,7 @@ class ApiExchangeAccessTest {
             participants = setOf("ana", "luis"),
             nicknames = mapOf("ana" to "ana_lee", "luis" to ""),
             bookTitle = "Dune",
+            requester = "luis",
         )
         assertEquals(expected, access.check(7, "token-123"))
         assertEquals("Bearer token-123", lastAuthorization)
@@ -45,7 +47,14 @@ class ApiExchangeAccessTest {
     fun `cancelled and completed exchanges are read-only`() = runTest {
         assertEquals(AccessResult.Allowed(open = false), accessWith(HttpStatusCode.OK, """{"id": 7, "status": "CANCELLED"}""").check(7, "token"))
         val access = accessWith(HttpStatusCode.OK, """{"id": 7, "status": "COMPLETED"}""")
-        assertEquals(AccessResult.Allowed(open = false), access.check(7, "token"))
+        assertEquals(AccessResult.Allowed(open = false, status = "COMPLETED"), access.check(7, "token"))
+    }
+
+    @Test
+    fun `a pending exchange between blocked users is read-only`() = runTest {
+        val access = accessWith(HttpStatusCode.OK, """{"id": 7, "status": "PENDING", "blocked": true}""")
+        val result = assertIs<AccessResult.Allowed>(access.check(7, "token"))
+        assertEquals(false, result.open)
     }
 
     @Test

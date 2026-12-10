@@ -6,6 +6,13 @@ import com.bookintok.chat.auth.FIREBASE_AUTH
 import com.bookintok.chat.auth.bearerToken
 import com.bookintok.chat.auth.uid
 import com.bookintok.chat.exchange.AccessResult
+import com.bookintok.chat.exchange.UpstreamUnavailableException
+import com.bookintok.chat.exchange.confirms
+import io.ktor.server.auth.jwt.JWTPrincipal
+import io.ktor.server.auth.principal
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import java.time.Duration
 import com.bookintok.chat.message.DELETE_WINDOW
 import com.bookintok.chat.message.MAX_MESSAGE_LENGTH
 import com.bookintok.chat.message.OutgoingMessageRequest
@@ -101,11 +108,13 @@ fun Route.chatRoutes(deps: ChatDependencies) {
         /** Events of every exchange of the user (new messages, deletions, status changes), while the app is open. */
         webSocket("/ws/inbox") {
             val uid = call.uid
+            val expiry = closeWhenTokenExpires()
             deps.inboxes.join(uid, this)
             log.info("User {} opened the inbox", uid)
             try {
                 for (frame in incoming) Unit // nothing to receive: this socket only pushes
             } finally {
+                expiry?.cancel()
                 deps.inboxes.leave(uid, this)
             }
         }
@@ -114,21 +123,34 @@ fun Route.chatRoutes(deps: ChatDependencies) {
         webSocket("/ws/exchanges/{id}") {
             val exchangeId = call.exchangeId()
             val uid = call.uid
-            // Access is checked once, when the connection opens
-            val access = deps.exchangeAccess.check(exchangeId, call.bearerToken)
-            if (access !is AccessResult.Allowed) {
+            val token = call.bearerToken
+            if (deps.exchangeAccess.check(exchangeId, token) !is AccessResult.Allowed) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not a participant of this exchange"))
                 return@webSocket
             }
 
+            val expiry = closeWhenTokenExpires()
             deps.rooms.join(exchangeId, this)
             log.info("User {} joined the chat of exchange {}", uid, exchangeId)
             try {
                 for (frame in incoming) {
                     if (frame !is Frame.Text) continue
+                    // Access can change while the chat is open (the exchange is cancelled or
+                    // completed, one user blocks the other), so it is checked again on every action
+                    val access = try {
+                        deps.exchangeAccess.check(exchangeId, token)
+                    } catch (_: UpstreamUnavailableException) {
+                        sendEvent(ServerEvent.Error("The chat is temporarily unavailable, try again"))
+                        continue
+                    }
+                    if (access !is AccessResult.Allowed) {
+                        close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not a participant of this exchange"))
+                        break
+                    }
                     handleIncoming(deps, exchangeId, uid, access, frame.readText())
                 }
             } finally {
+                expiry?.cancel()
                 deps.rooms.leave(exchangeId, this)
                 log.info("User {} left the chat of exchange {}", uid, exchangeId)
             }
@@ -153,7 +175,9 @@ private suspend fun DefaultWebSocketServerSession.handleIncoming(
     when (request.type) {
         OutgoingMessageRequest.EXCHANGE_CHANGED -> {
             deps.publish(exchangeId, access.participants, ServerEvent.ExchangeChanged(exchangeId))
-            request.event?.let { deps.notifyExchangeEvent(exchangeId, uid, access, it) }
+            request.event
+                ?.takeIf { access.confirms(it, uid) && deps.eventThrottle.allow(exchangeId, uid, it) }
+                ?.let { deps.notifyExchangeEvent(exchangeId, uid, access, it) }
             return
         }
         OutgoingMessageRequest.DELETE_MESSAGE -> return deleteMessage(deps, exchangeId, uid, access, request.messageId)
@@ -254,6 +278,18 @@ private fun ApplicationCall.instant(value: String, name: String): Instant = try 
     Instant.parse(value)
 } catch (_: DateTimeParseException) {
     throw BadRequestException("'$name' must be an ISO-8601 instant")
+}
+
+/**
+ * The ID token was only checked when the socket opened. It is closed when the token expires, and
+ * the app reconnects with a fresh one, so a socket never outlives the user's sign-in.
+ */
+private fun DefaultWebSocketServerSession.closeWhenTokenExpires(): Job? {
+    val expiresAt = call.principal<JWTPrincipal>()?.expiresAt?.toInstant() ?: return null
+    return launch {
+        delay(Duration.between(Instant.now(), expiresAt).toMillis().coerceAtLeast(0))
+        close(CloseReason(CloseReason.Codes.NORMAL, "Token expired"))
+    }
 }
 
 private suspend fun DefaultWebSocketServerSession.sendEvent(event: ServerEvent) {

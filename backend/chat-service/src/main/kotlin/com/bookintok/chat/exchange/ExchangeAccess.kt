@@ -22,6 +22,12 @@ sealed interface AccessResult {
         /** uid → nickname, and the book title: what push notifications show. */
         val nicknames: Map<String, String> = emptyMap(),
         val bookTitle: String = "",
+        /** The rest of the exchange's state, to check that a notified event really happened. */
+        val status: String = if (open) "PENDING" else "CANCELLED",
+        val requester: String? = null,
+        val confirmedBy: Set<String> = emptySet(),
+        val reopenRequestedBy: String? = null,
+        val blocked: Boolean = false,
     ) : AccessResult
 
     data object Denied : AccessResult
@@ -46,7 +52,7 @@ class ApiExchangeAccess(private val client: HttpClient, private val apiBaseUrl: 
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Serializable
-    private data class Participant(val uid: String, val nickname: String = "")
+    private data class Participant(val uid: String, val nickname: String = "", val confirmed: Boolean = false)
 
     @Serializable
     private data class Book(val title: String = "")
@@ -58,6 +64,8 @@ class ApiExchangeAccess(private val client: HttpClient, private val apiBaseUrl: 
         val owner: Participant? = null,
         val requester: Participant? = null,
         val book: Book? = null,
+        val reopenRequestedBy: String? = null,
+        val blocked: Boolean = false,
     )
 
     @Serializable
@@ -68,11 +76,17 @@ class ApiExchangeAccess(private val client: HttpClient, private val apiBaseUrl: 
         return when (response.status) {
             HttpStatusCode.OK -> {
                 val exchange = ChatJson.decodeFromString<ExchangeSummary>(response.bodyAsText())
+                val people = listOfNotNull(exchange.owner, exchange.requester)
                 AccessResult.Allowed(
-                    open = exchange.status == "PENDING",
-                    participants = setOfNotNull(exchange.owner?.uid, exchange.requester?.uid),
-                    nicknames = listOfNotNull(exchange.owner, exchange.requester).associate { it.uid to it.nickname },
+                    open = exchange.status == "PENDING" && !exchange.blocked,
+                    participants = people.map { it.uid }.toSet(),
+                    nicknames = people.associate { it.uid to it.nickname },
                     bookTitle = exchange.book?.title.orEmpty(),
+                    status = exchange.status,
+                    requester = exchange.requester?.uid,
+                    confirmedBy = people.filter { it.confirmed }.map { it.uid }.toSet(),
+                    reopenRequestedBy = exchange.reopenRequestedBy,
+                    blocked = exchange.blocked,
                 )
             }
             HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden, HttpStatusCode.NotFound -> AccessResult.Denied

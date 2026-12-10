@@ -33,6 +33,7 @@ import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.response.respond
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
+import com.bookintok.chat.exchange.EventThrottle
 import io.ktor.server.websocket.pingPeriod
 import io.ktor.server.websocket.timeout
 import kotlinx.coroutines.runBlocking
@@ -52,6 +53,9 @@ class ChatDependencies(
 ) {
     /** Only users without the app open get a push notification: the others see it live. */
     val notifier = Notifier(devices, push, isOnline = { inboxes.connectionCount(it) > 0 })
+
+    /** Limits how often a user can make the other participant's phone ring with exchange events. */
+    val eventThrottle = EventThrottle()
 
     /** Notifications are sent in the background so a slow FCM call never delays the chat. */
     val pushScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

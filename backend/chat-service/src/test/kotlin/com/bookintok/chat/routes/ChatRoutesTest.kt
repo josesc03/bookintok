@@ -28,6 +28,7 @@ import io.ktor.websocket.readText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import java.time.Instant
+import com.bookintok.chat.exchange.AccessResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -40,18 +41,19 @@ class ChatRoutesTest {
     private val rooms = ChatRooms()
     private val inboxes = Inboxes()
     private val devices = com.bookintok.chat.push.InMemoryDevices()
+    private val access = FakeExchangeAccess(
+        mapOf(
+            openExchange to (setOf("owner", "reader") to true),
+            closedExchange to (setOf("owner", "reader") to false),
+        ),
+    )
 
     private fun chatTest(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         application {
             module(
                 ChatDependencies(
                     tokenVerification = TestTokens.verification,
-                    exchangeAccess = FakeExchangeAccess(
-                        mapOf(
-                            openExchange to (setOf("owner", "reader") to true),
-                            closedExchange to (setOf("owner", "reader") to false),
-                        ),
-                    ),
+                    exchangeAccess = access,
                     messages = messages,
                     rooms = rooms,
                     inboxes = inboxes,
@@ -199,6 +201,31 @@ class ChatRoutesTest {
             assertIs<ServerEvent.Error>(receiveEvent(incoming))
         }
         assertEquals(2, messages.history(openExchange, null, 10).size)
+    }
+
+    @Test
+    fun `an open chat stops accepting messages as soon as the exchange closes`() = chatTest {
+        wsClient().webSocket("/ws/exchanges/$openExchange", request = { bearerAuth(TestTokens.forUser("reader")) }) {
+            send(Frame.Text("""{"content": "first"}"""))
+            assertIs<ServerEvent.NewMessage>(receiveEvent(incoming))
+
+            // For example, the owner cancels it or blocks the reader while this socket is open
+            access.set(openExchange, AccessResult.Allowed(open = false, participants = setOf("owner", "reader")))
+            send(Frame.Text("""{"content": "second"}"""))
+            assertIs<ServerEvent.Error>(receiveEvent(incoming))
+        }
+        assertEquals(listOf("first"), messages.history(openExchange, null, 10).map { it.content })
+    }
+
+    @Test
+    fun `a user who is no longer a participant is disconnected`() = chatTest {
+        wsClient().webSocket("/ws/exchanges/$openExchange", request = { bearerAuth(TestTokens.forUser("reader")) }) {
+            access.set(openExchange, AccessResult.Allowed(open = true, participants = setOf("owner")))
+            send(Frame.Text("""{"content": "hello?"}"""))
+            val reason = withTimeout(5_000) { closeReason.await() }
+            assertEquals(CloseReason.Codes.VIOLATED_POLICY.code, reason?.code)
+        }
+        assertEquals(0, messages.history(openExchange, null, 10).size)
     }
 
     @Test

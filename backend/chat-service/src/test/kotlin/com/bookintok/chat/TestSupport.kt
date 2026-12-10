@@ -21,17 +21,25 @@ object TestTokens {
         JWT.create().withIssuer(ISSUER).withSubject(uid).withClaim("email_verified", emailVerified).sign(algorithm)
 }
 
-/** Exchanges as the API would describe them: id to (participants, open). */
-class FakeExchangeAccess(private val exchanges: Map<Long, Pair<Set<String>, Boolean>>) : ExchangeAccess {
+/** Exchanges as the API would describe them: id to (participants, open). [set] changes one later. */
+class FakeExchangeAccess(exchanges: Map<Long, Pair<Set<String>, Boolean>>) : ExchangeAccess {
+    private val state = java.util.concurrent.ConcurrentHashMap(
+        exchanges.mapValues { (_, value) -> AccessResult.Allowed(value.second, value.first) },
+    )
+
+    fun set(exchangeId: Long, exchange: AccessResult.Allowed) {
+        state[exchangeId] = exchange
+    }
+
     override suspend fun check(exchangeId: Long, bearerToken: String): AccessResult {
         val uid = JWT.decode(bearerToken).subject
-        val (participants, open) = exchanges[exchangeId] ?: return AccessResult.Denied
-        return if (uid in participants) AccessResult.Allowed(open, participants) else AccessResult.Denied
+        val exchange = state[exchangeId] ?: return AccessResult.Denied
+        return if (uid in exchange.participants) exchange else AccessResult.Denied
     }
 
     override suspend fun exchangeIdsOf(bearerToken: String): List<Long> {
         val uid = JWT.decode(bearerToken).subject
-        return exchanges.filterValues { (participants, _) -> uid in participants }.keys.toList()
+        return state.filterValues { uid in it.participants }.keys.toList()
     }
 }
 
