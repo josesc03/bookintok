@@ -36,6 +36,9 @@ springdoc:
 bookintok:
   images:
     dir: ${IMAGES_DIR:./data/images}
+  isbn:
+    # Optional Google Books API key, for a higher daily quota than anonymous requests
+    google-api-key: ${GOOGLE_BOOKS_API_KEY:}
   firebase:
     # Optional service account key, only used to delete sign-in accounts
     credentials-file: ${FIREBASE_CREDENTIALS_FILE:}
